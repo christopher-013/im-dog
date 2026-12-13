@@ -145,6 +145,11 @@ before 6.2 photo mode and 6.3 the day.
   are public, and the brand is someone else's trademark. This follows the STAR VOYAGERS and store-music approach:
   an affectionate homage, not a copy. **Black** (owner), with dark glass and silver-grey wheels.
 
+## Christmas (owner request, 2026-12-13; D38)
+Like Halloween (6.1), switched on by the calendar (1 – 26 December) or the pause screen: Christmas costumes for all
+three dogs (Moke Santa, Dougie a reindeer, Nori an elf), and Santa's sleigh with four reindeer as a holiday ride car
+that joins the rotation only during the season and flies the coast road.
+
 ## 6.5 Going for a ride
 **Second car (owner request, 2026-10-18; D36):** a silver DeLorean time-machine homage, built in code from the
 supplied photo as a look reference only: a low wedge, quad rectangular headlights, turbine-style wheels,

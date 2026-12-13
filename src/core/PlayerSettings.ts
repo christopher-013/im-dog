@@ -1,5 +1,5 @@
 import { FACE_BUTTON_LAYOUTS, GAMEPAD, MOUSE, type FaceButtonLayout } from '../config/input';
-import { HALLOWEEN_CHOICES, type HalloweenChoice } from '../config/seasons';
+import { CHRISTMAS_CHOICES, HALLOWEEN_CHOICES, type ChristmasChoice, type HalloweenChoice } from '../config/seasons';
 import { clamp } from '../utils/math';
 
 /** Player-adjustable settings, remembered in this browser only. */
@@ -15,7 +15,9 @@ export interface PlayerSettings {
   controllerButtons: FaceButtonLayout;
   /** Halloween (D30): by the calendar ('auto', 17 Oct – 1 Nov), always or never. */
   halloween: HalloweenChoice;
-  /** The dogs wear their costumes while it's Halloween. */
+  /** Christmas (D38): by the calendar ('auto', 1 – 26 Dec), always or never. */
+  christmas: ChristmasChoice;
+  /** The dogs wear their costumes while it's a holiday (Halloween or Christmas). */
   costumes: boolean;
 }
 
@@ -24,7 +26,7 @@ export const MUSIC_CHOICES = ['hawaiian', 'japan', 'off'] as const;
 export type MusicChoice = (typeof MUSIC_CHOICES)[number];
 
 export const DEFAULT_SETTINGS: Readonly<PlayerSettings> = {
-  mouseSensitivity: 1, invertY: false, music: 'hawaiian', musicVolume: 1, controllerButtons: 'auto', halloween: 'auto', costumes: true,
+  mouseSensitivity: 1, invertY: false, music: 'hawaiian', musicVolume: 1, controllerButtons: 'auto', halloween: 'auto', christmas: 'auto', costumes: true,
 };
 export const SENSITIVITY_RANGE = { min: 0.25, max: 3, step: 0.05 } as const;
 export const MUSIC_VOLUME_RANGE = { min: 0, max: 1.5, step: 0.05 } as const;
@@ -51,6 +53,7 @@ export function parseSettings(raw: string | null): PlayerSettings {
     }
     if ((FACE_BUTTON_LAYOUTS as readonly unknown[]).includes(value.controllerButtons)) settings.controllerButtons = value.controllerButtons as FaceButtonLayout;
     if ((HALLOWEEN_CHOICES as readonly unknown[]).includes(value.halloween)) settings.halloween = value.halloween as HalloweenChoice;
+    if ((CHRISTMAS_CHOICES as readonly unknown[]).includes(value.christmas)) settings.christmas = value.christmas as ChristmasChoice;
     if (typeof value.costumes === 'boolean') settings.costumes = value.costumes;
   } catch {
     // Corrupt JSON: keep defaults.

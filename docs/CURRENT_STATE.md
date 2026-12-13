@@ -52,6 +52,23 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, Christmas (2026-12-13; owner request, D38; committed and pushed to the working branch
+`claude/milestones-5-9-qagq4b`, **not** to `main` yet):
+- **Season**: `CHRISTMAS` 1 – 26 Dec (`config/seasons.ts`: `isChristmasDate`, `christmasOn`, `activeSeason`; Christmas
+  wins if both are on), `settings.christmas` (auto/on/off) with a pause-screen select; the costume toggle is now
+  "Holiday costumes"; `UIManager.setHoliday` shows the Choose Your Dog costume button for either holiday.
+- **Costumes** (`player/DogCostume.ts`): `santa` (Moke), `reindeer` (Dougie: antlers, a red nose on the mouth socket, a
+  bell on the collar socket), `elf` (Nori: hat with a bell, striped scarf on the collar socket); `costumeFor(dog,
+  season)`; `DogPreview.setCostumes(season)`; `Game.dressDog` picks by season.
+- **Santa's sleigh** (`world/SleighCar.ts`, `CARS.sleigh`): a fourth `RideCar` (`CAR_IDS` now has `sleigh`;
+  `EVERYDAY_CARS` / `CHRISTMAS_CARS`; `nextRideCar(christmas)`). Four reindeer with galloping legs, the leader's glowing
+  red nose, red-and-gold sleigh, sack and presents; flies 3.2 m up via `hover` with a points sparkle trail; roofless
+  (the headroom test checks open sky); `departLine`. `RideCar.hover` is now a `HoverTuning` interface.
+- Tests: Christmas dates/choices/season, costumes for both holidays on every dog, four-car Christmas rounds (even) and
+  the sleigh dropping out after, settings round-trip; every per-car ride test now also runs the sleigh. `npm test`:
+  110 files, 819 tests; typecheck and build clean. Browser (headless, `christmas: 'on'`, `?car=sleigh`): Choose Your
+  Dog in costumes, the Garage, the takeoff, all six views; no console errors. Not on a phone.
+
 Claude Code, the Front view and the SUV's T badge (2026-10-21; owner request; committed and pushed to the working
 branch `claude/milestones-5-9-qagq4b`, **not** to `main` yet):
 - **Front view** (`CoastDrive` `SHOTS.front`: 8.5 m ahead in the car's space, looking back; portrait-fitted), named

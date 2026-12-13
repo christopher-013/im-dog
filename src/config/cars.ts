@@ -1,6 +1,10 @@
 /** Ride presentation only. Every car runs the same boarding, coast drive and return. */
-export const CAR_IDS = ['family', 'delorean', 'kitt'] as const;
+export const CAR_IDS = ['family', 'delorean', 'kitt', 'sleigh'] as const;
 export type CarId = (typeof CAR_IDS)[number];
+/** The cars that take turns all year. */
+export const EVERYDAY_CARS = ['family', 'delorean', 'kitt'] as const satisfies readonly CarId[];
+/** At Christmas (D38): Santa's sleigh takes its turn too. */
+export const CHRISTMAS_CARS = [...EVERYDAY_CARS, 'sleigh'] as const satisfies readonly CarId[];
 export const CARS = {
   storageKey: 'imdog.cars',
   family: { plate: 'OUTXTIME' },
@@ -88,5 +92,34 @@ export const CARS = {
         { at: 7.0, pos: [-0.05, 1.06, -0.76] as const, look: [0.12, 0.68, 0.6] as const, fov: 60 },
       ],
     },
+  },
+  /**
+   * Santa's sleigh (owner, 2026-12-13, D38; Christmas only): a red-and-gold sleigh on curling runners, pulled by four
+   * reindeer in two pairs (the leader on the left with a glowing red nose). It flies the coast road: the team starts
+   * galloping, then they lift off together (`hover`, like the DeLorean's takeoff). Metres, car space (+z forward,
+   * passenger −x). Its whole length (sleigh and team) fits the family car's place in the Garage.
+   */
+  sleigh: {
+    length: 4.9, width: 1.5,
+    /** The sleigh's bench, its back and the runners (z). */
+    body: { front: -0.15, back: -2.45, floor: 0.5 },
+    /** Each pair of reindeer: their middle (z) and how far apart (x). */
+    pairs: [{ z: 1.75, x: 0.4 }, { z: 0.55, x: 0.4 }] as const,
+    passenger: [-0.36, 0.78, -1.3] as const,
+    driver: [0.36, 0.7, -1.3] as const,
+    window: [-0.74, 1.1, -1.2] as const,
+    headOut: { x: -0.3, y: 0.22, z: 0.06, heading: -Math.PI / 2 + 0.3, pitch: 0, headPitch: 0.25 },
+    hover: {
+      // The team's gallop picks up from `wheelDelay` over `wheelSeconds`; then up they go, well above the road.
+      wheelDelay: 0.3, wheelSeconds: 1.4, liftDelay: 1.4, liftSeconds: 3.4,
+      height: 3.2, bob: 0.18, bobRate: 1.3,
+      revealSeconds: 5.4, revealBlend: 1.1,
+      camera: { pos: [-9, 4.5, 9.5] as const, look: [-1, 3, -2] as const, fov: 58 },
+    },
+    /** The Inside view: from the back of the sleigh, over Santa's sack, past the two of them to the team. */
+    cabinView: { pos: [0.05, 2.1, -2.95] as const, look: [0, 1.0, 2.2] as const, fov: 60 },
+    /** The sparkle trail streaming back from the runners while it flies: how many, how far back (m), how fast (m/s). */
+    sparkles: { count: 70, length: 7, speed: 4.5 },
+    departLine: 'Hold on tight, Moke! Up, up and away!',
   },
 } as const;

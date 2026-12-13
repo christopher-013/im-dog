@@ -1,5 +1,5 @@
 import type { Group, Vector3 } from 'three';
-import type { CarId, CARS } from '../config/cars';
+import type { CarId } from '../config/cars';
 import type { RIDE } from '../config/ride';
 
 type Vec3 = readonly [number, number, number];
@@ -17,6 +17,20 @@ export interface CarIntro {
   readonly shots: readonly { readonly at: number; readonly pos: Vec3; readonly look: Vec3; readonly fov: number }[];
 }
 
+/**
+ * A car that leaves the road (the DeLorean hovers; Santa's sleigh flies): when its wheels fold or its team gets going
+ * (`wheelDelay`, `wheelSeconds`), when it lifts and how high it goes (`liftDelay`, `liftSeconds`, `height`, with a
+ * gentle `bob` at `bobRate`), and the wide takeoff shot (`revealSeconds`, gliding over `revealBlend` s into the
+ * road's views; `camera` in car space). Other fields are the car's own.
+ */
+export interface HoverTuning {
+  readonly wheelDelay: number; readonly wheelSeconds: number;
+  readonly liftDelay: number; readonly liftSeconds: number;
+  readonly height: number; readonly bob: number; readonly bobRate: number;
+  readonly revealSeconds: number; readonly revealBlend: number;
+  readonly camera: { readonly pos: Vec3; readonly look: Vec3; readonly fov: number };
+}
+
 /** The ride depends on attachment points and animations, never on a particular car's mesh. */
 export interface RideCar {
   readonly id: CarId;
@@ -25,10 +39,14 @@ export interface RideCar {
   readonly window: Vector3;
   readonly headOut: Readonly<Record<keyof typeof RIDE.dogInCar.headOut, number>>;
   /** Optional presentation capability; the shared drive never needs to branch on car id. */
-  readonly hover?: typeof CARS.delorean.hover;
+  readonly hover?: HoverTuning;
   setHover?(amount: number, time: number): void;
   /** Optional Inside view on the road (car space: camera, what it looks at, vertical FOV): a car with a cabin to see. */
   readonly cabinView?: { readonly pos: Vec3; readonly look: Vec3; readonly fov: number };
+  /** No roof over the seats (the sleigh): nothing above the driver's head. */
+  readonly roofless?: boolean;
+  /** What the human says as they set off, instead of the usual (the sleigh's 'Up, up and away!'). */
+  readonly departLine?: string;
   /** Optional cockpit scene as the drive begins (see `CarIntro`). */
   readonly intro?: CarIntro;
   /** The intro's own effects, `t` s into it (or null: it's over, or never was). */

@@ -43,12 +43,13 @@ import { FrontDoor } from '../world/FrontDoor';
 import { HalloweenDecor } from '../world/HalloweenDecor';
 import { doorGlowWanted, GarageDoorGlow } from '../world/GarageDoorGlow';
 import { GarageView } from '../world/GarageView';
+import { nextRideCar } from '../world/cars';
 import { RideOffer } from '../activities/RideOffer';
 import { Harness } from '../player/Harness';
 import { RideDirector } from '../ride/RideDirector';
 import { RIDE } from '../config/ride';
 import { DogCostume } from '../player/DogCostume';
-import { halloweenOn } from '../config/seasons';
+import { activeSeason, christmasOn, halloweenOn, type Season } from '../config/seasons';
 import { HALLOWEEN_VISIT } from '../config/halloween';
 import { BathroomView } from '../world/Bathroom';
 import { CONURE } from '../config/conure';
@@ -90,7 +91,7 @@ import { createDogVisual, type MokeVisualChoice } from '../player/MokeVisual';
 import { DogPreview } from '../player/DogPreview';
 import { Announcer } from '../audio/Announcer';
 import { ANNOUNCER, DOG_SELECT } from '../config/dogSelect';
-import { DEFAULT_DOG, DOGS, dogById, type DogProfile } from '../config/dogs';
+import { costumeFor, DEFAULT_DOG, DOGS, dogById, type DogProfile } from '../config/dogs';
 import { DogSelection } from './DogSelection';
 import type { Prop } from '../props/Prop';
 import { createRoomProps } from '../props/roomProps';
@@ -222,10 +223,15 @@ export class Game {
   private readonly frontDoor = new FrontDoor();
   /** Halloween (Phase 6, D30): on by the calendar or the pause screen's choice; the decorations and the dog's costume. */
   private halloween = false;
+  /** Christmas (D38): on by the calendar (1 – 26 Dec) or the pause screen's choice; costumes, and the sleigh rides. */
+  private christmas = false;
+  /** The holiday the dogs dress up for now, if any (Christmas wins if both are on). */
+  private season: Season | null = null;
   private settings: PlayerSettings = loadSettings();
   private readonly halloweenDecor = new HalloweenDecor();
   /** The Garage's door, roll-up door and the family car (Phase 6, D32). */
-  private readonly garage = new GarageView();
+  // The car for each ride; at Christmas, Santa's sleigh takes its turn among them (D38).
+  private readonly garage = new GarageView(() => nextRideCar(this.christmas));
   /** The Garage door's blue pulse when he's near it or looking at it and a ride can be had (Phase 6). */
   private readonly garageGlow = new GarageDoorGlow();
   /** Going for a ride (Phase 6, D33): the human's offer and the leash walk; then the ride itself (the cinematic, the drive). */
@@ -1015,7 +1021,7 @@ export class Game {
     this.audio.selectMusic(true);
     this.selection = new DogSelection(DOGS.map((dog) => dog.id), DEFAULT_DOG);
     const preview = (this.preview = new DogPreview(DOGS, this.assets.getGLTF('moke')));
-    preview.setCostumes(this.halloween && this.settings.costumes);
+    preview.setCostumes(this.settings.costumes ? this.season : null);
     this.gfx.syncSize(this.camera);
     void preview.compile(this.gfx.renderer);
     this.setState('select');
@@ -1713,29 +1719,33 @@ export class Game {
   }
 
   /**
-   * Halloween on or off (D30), from the settings and the calendar: the decorations, the shelf by the door, the
-   * costume button and every dog's costume. Called at start and whenever the settings change.
+   * The holidays on or off, from the settings and the calendar. Halloween (D30): the decorations and the shelf by the
+   * door. Christmas (D38): Santa's sleigh joins the rides. Either: the costume button and every dog's costume for it.
+   * Called at start and whenever the settings change.
    */
   private applySeason(): void {
     this.halloween = halloweenOn(this.settings.halloween);
+    this.christmas = christmasOn(this.settings.christmas);
+    this.season = activeSeason(this.settings);
     this.halloweenDecor.visible = this.halloween;
     this.frontDoor.setHalloween(this.halloween);
-    this.ui.setHalloween(this.halloween, this.settings.costumes);
-    this.preview?.setCostumes(this.halloween && this.settings.costumes);
+    this.ui.setHoliday(this.season !== null, this.settings.costumes);
+    this.preview?.setCostumes(this.settings.costumes ? this.season : null);
     this.dressDog();
   }
 
-  /** The dog being played in their Halloween costume, or out of it. Presentation only (D14). */
+  /** The dog being played in their costume for the holiday, or out of it. Presentation only (D14). */
   private dressDog(): void {
     const visual = this.moke?.visual;
     if (!visual) return;
-    if (!(this.halloween && this.settings.costumes)) {
+    if (!this.season || !this.settings.costumes) {
       this.costume?.takeOff();
       return;
     }
-    if (this.costume?.kind !== this.dog.costume) {
+    const kind = costumeFor(this.dog, this.season);
+    if (this.costume?.kind !== kind) {
       this.costume?.dispose();
-      this.costume = new DogCostume(this.dog.costume);
+      this.costume = new DogCostume(kind);
     }
     this.costume.wear(visual);
   }

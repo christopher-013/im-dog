@@ -1,6 +1,6 @@
 import { Box3, Mesh, Raycaster, Texture, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { CAR_IDS, CARS } from '../config/cars';
+import { CAR_IDS, CARS, CHRISTMAS_CARS, EVERYDAY_CARS } from '../config/cars';
 import { GARAGE } from './home/layout';
 import { createCar, pickCar } from './cars';
 import { GarageView } from './GarageView';
@@ -68,10 +68,24 @@ describe('ride car selection', () => {
     const storage = { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value; } };
     const random = vi.fn().mockReturnValueOnce(0.9).mockReturnValueOnce(0.1).mockReturnValue(0.7);
     const picks = Array.from({ length: 99 }, () => pickCar(storage, random));
-    for (const id of CAR_IDS) expect(picks.filter((pick) => pick === id)).toHaveLength(33);
+    for (const id of EVERYDAY_CARS) expect(picks.filter((pick) => pick === id)).toHaveLength(33);
+    expect(picks).not.toContain('sleigh');
     // Two draws per shuffled round of three.
     expect(random).toHaveBeenCalledTimes(66);
     for (let i = 0; i < picks.length; i += 3) expect(new Set(picks.slice(i, i + 3)).size).toBe(3);
+  });
+  it('at Christmas (D38), Santa\'s sleigh takes its turn too, evenly; afterwards it drops out of a saved round', () => {
+    let saved: string | null = null;
+    const storage = { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value; } };
+    let seed = 1;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const picks = Array.from({ length: 100 }, () => pickCar(storage, random, CHRISTMAS_CARS));
+    for (const id of CHRISTMAS_CARS) expect(picks.filter((pick) => pick === id)).toHaveLength(25);
+    for (let i = 0; i < picks.length; i += 4) expect(new Set(picks.slice(i, i + 4)).size).toBe(4);
+    // Christmas over with the sleigh still to come in the round: it's skipped.
+    saved = JSON.stringify(['sleigh', 'kitt']);
+    expect(pickCar(storage, random)).toBe('kitt');
+    expect(pickCar(storage, random)).not.toBe('sleigh');
   });
   it('carries on a saved round, and starts a fresh one from unavailable, denied or corrupt storage', () => {
     let saved: string | null = JSON.stringify(['delorean', 'kitt']);
@@ -80,10 +94,11 @@ describe('ride car selection', () => {
     expect(JSON.parse(saved!)).toEqual(['kitt']);
     expect(pickCar(storage, () => 0.5)).toBe('kitt');
     const fresh = pickCar(null, () => 0.8);
+    expect(EVERYDAY_CARS).toContain(fresh);
     expect(CAR_IDS).toContain(fresh);
     const denied = { getItem: () => { throw new Error('Denied'); }, setItem: () => { throw new Error('Denied'); } };
     expect(pickCar(denied, () => 0.8)).toBe(fresh);
-    for (const bad of ['{', '["unknown"]', '["family","family"]', '{}', '["family","delorean","kitt"]']) {
+    for (const bad of ['{', '["unknown"]', '["family","family"]', '{}', '["family","delorean","kitt","sleigh"]']) {
       expect(pickCar({ getItem: () => bad, setItem: () => {} }, () => 0.8)).toBe(fresh);
     }
   });

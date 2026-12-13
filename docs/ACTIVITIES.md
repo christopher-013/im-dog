@@ -164,6 +164,13 @@ console, on the family-room mantel and on the patio; paper bats strung over the 
 timings: `config/halloween.ts`.
 
 ### Going for a ride (`RideOffer.ts`, `ride/`; Phase 6, D33)
+Owner request, 2026-12-13 (Christmas, D38): from 1 to 26 December (or with the pause screen's Christmas set to On) the
+dogs wear Christmas costumes (Moke as Santa, Dougie a reindeer with a red nose, Nori an elf; the costume button on
+Choose Your Dog and "Holiday costumes" on the pause screen switch them off), and **Santa's sleigh** takes its turn
+among the ride cars: four reindeer in the Garage, the leader's nose glowing; "Hold on tight, Moke! Up, up and away!";
+the team gallops and the sleigh lifts off the street with a gold sparkle trail and flies the coast road; all six views,
+Inside from behind the sack. Config: `CHRISTMAS` (`config/seasons.ts`), `CARS.sleigh` (`config/cars.ts`).
+
 Owner request, 2026-10-21: a sixth view, **Front** (straight on from the road ahead, looking back at the car: KITT's
 scanner, the DeLorean hovering, the SUV's nose), in Change View and in the camera tour (each view still gets an even
 share, about 10 s with six). The family SUV wears a T badge on its nose and hatch (D34 exception).

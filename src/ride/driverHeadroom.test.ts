@@ -27,8 +27,14 @@ describe.each(CAR_IDS)('the driver at the wheel: %s (Phase 6)', (carId) => {
       car.object.remove(visual.object);
       const top = head.y + HEAD_TO_TOP * (visual.scale ?? 1);
       const glass = new Raycaster(new Vector3(head.x, 4, head.z), new Vector3(0, -1, 0)).intersectObject(car.object, true).find((hit) => hit.point.y > 1);
-      expect(glass).toBeDefined();
-      expect(top).toBeLessThan(glass!.point.y - 0.05);
+      if (car.roofless) {
+        // An open sleigh: nothing over them, and sat up on the bench, head clear of its back.
+        expect(glass === undefined || glass.point.y < top - 0.1).toBe(true);
+        expect(top).toBeGreaterThan(seat.y + 0.5);
+      } else {
+        expect(glass).toBeDefined();
+        expect(top).toBeLessThan(glass!.point.y - 0.05);
+      }
       visual.dispose();
       car.dispose();
     });

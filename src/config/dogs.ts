@@ -1,4 +1,5 @@
 import type { CostumeKind } from '../player/DogCostume';
+import type { Season } from './seasons';
 import { DOUGIE_LOOK, MOKE_DOG_LOOK, NORI_LOOK, type DogLook } from './dogLooks';
 
 /**
@@ -33,6 +34,13 @@ export interface DogProfile {
   readonly usesModel: boolean;
   /** What they wear for Halloween (D30; owner-approved 2026-10-16). */
   readonly costume: CostumeKind;
+  /** What they wear for Christmas (D38; owner request 2026-12-13). */
+  readonly christmasCostume: CostumeKind;
+}
+
+/** A dog's costume for the holiday (`season`). */
+export function costumeFor(dog: DogProfile, season: Season): CostumeKind {
+  return season === 'christmas' ? dog.christmasCostume : dog.costume;
 }
 
 /** In the order they stand on Choose Your Dog: Moke in the middle (and highlighted first: DEFAULT_DOG). */
@@ -49,6 +57,7 @@ export const DOGS: readonly DogProfile[] = [
     logicKey: 'imdog.dogLogic.dougie',
     usesModel: false,
     costume: 'cape',
+    christmasCostume: 'reindeer',
   },
   {
     id: 'moke',
@@ -61,6 +70,7 @@ export const DOGS: readonly DogProfile[] = [
     logicKey: 'imdog.dogLogic',
     usesModel: true,
     costume: 'pumpkin',
+    christmasCostume: 'santa',
   },
   {
     id: 'nori',
@@ -73,6 +83,7 @@ export const DOGS: readonly DogProfile[] = [
     logicKey: 'imdog.dogLogic.nori',
     usesModel: false,
     costume: 'witchHat',
+    christmasCostume: 'elf',
   },
 ];
 

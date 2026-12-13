@@ -320,7 +320,7 @@ export class RideDirector {
     this.sitAtWheel(0, drive.driverSeat, true);
     this.phase = 'drive';
     this.time = 0;
-    this.sayOnce('Windows down! Here we go, Moke!');
+    this.sayOnce(drive.car.departLine ?? 'Windows down! Here we go, Moke!');
   }
 
   private updateDrive(dt: number, aspect: number, auto: boolean): void {

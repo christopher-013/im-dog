@@ -14,7 +14,8 @@ import {
 } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { DOG_SELECT } from '../config/dogSelect';
-import type { DogProfile } from '../config/dogs';
+import { costumeFor, type DogProfile } from '../config/dogs';
+import type { Season } from '../config/seasons';
 import { damp } from '../utils/math';
 import { DogCostume } from './DogCostume';
 import { MokeAnimationController } from './MokeAnimationController';
@@ -31,7 +32,7 @@ interface PreviewDog {
   hopIn: number;
   hopT: number;
   barkIn: number;
-  /** Their Halloween costume, made the first time it's shown. */
+  /** Their holiday costume, made the first time it's shown (and remade if the holiday changes). */
   costume: DogCostume | null;
 }
 
@@ -207,11 +208,13 @@ export class DogPreview {
     return bestDistance < DOG_SELECT.tapReach ? best : -1;
   }
 
-  /** Halloween (D30): every dog in their costume, or none. */
-  setCostumes(on: boolean): void {
+  /** A holiday (Halloween D30, Christmas D38): every dog in their costume for it, or none (null). */
+  setCostumes(season: Season | null): void {
     for (const dog of this.dogs) {
-      if (on) (dog.costume ??= new DogCostume(dog.profile.costume)).wear(dog.visual);
-      else dog.costume?.takeOff();
+      if (!season) { dog.costume?.takeOff(); continue; }
+      const kind = costumeFor(dog.profile, season);
+      if (dog.costume?.kind !== kind) { dog.costume?.dispose(); dog.costume = new DogCostume(kind); }
+      dog.costume.wear(dog.visual);
     }
   }
 

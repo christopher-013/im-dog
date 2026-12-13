@@ -13,13 +13,19 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
   TorusGeometry,
+  TubeGeometry,
+  CatmullRomCurve3,
+  Vector3,
   type Material,
   type Object3D,
 } from 'three';
 import type { MokeVisual } from './MokeVisual';
 
-/** The Halloween costumes (Phase 6, D30): one for each dog, in `config/dogs.ts`. */
-export type CostumeKind = 'pumpkin' | 'cape' | 'witchHat';
+/**
+ * The holiday costumes: for Halloween (Phase 6, D30) and Christmas (D38), one of each for each dog, in
+ * `config/dogs.ts`.
+ */
+export type CostumeKind = 'pumpkin' | 'cape' | 'witchHat' | 'santa' | 'reindeer' | 'elf';
 
 /**
  * A Halloween costume: presentation only, hung on the dog visual's sockets (`attachments.back` and `.head`), so it
@@ -29,17 +35,26 @@ export type CostumeKind = 'pumpkin' | 'cape' | 'witchHat';
 export class DogCostume {
   /** Rides on his back socket (a pumpkin suit, a cape). */
   private readonly back = new Group();
-  /** Sits on his head socket (the pumpkin's stem, a witch hat). */
+  /** Sits on his head socket (the pumpkin's stem, a witch hat, a Santa hat, antlers). */
   private readonly head = new Group();
+  /** At the front of his collar (a jingle bell, a scarf's knot). */
+  private readonly collar = new Group();
+  /** At his mouth (a reindeer's red nose, just above it). */
+  private readonly mouth = new Group();
   private readonly geometries: BufferGeometry[] = [];
   private readonly materials: Material[] = [];
 
   constructor(readonly kind: CostumeKind) {
     this.back.name = `costume_${kind}_back`;
     this.head.name = `costume_${kind}_head`;
+    this.collar.name = `costume_${kind}_collar`;
+    this.mouth.name = `costume_${kind}_mouth`;
     if (kind === 'pumpkin') this.buildPumpkin();
     else if (kind === 'cape') this.buildCape();
-    else this.buildWitchHat();
+    else if (kind === 'witchHat') this.buildWitchHat();
+    else if (kind === 'santa') this.buildSanta();
+    else if (kind === 'reindeer') this.buildReindeer();
+    else this.buildElf();
   }
 
   /** Puts it on `visual` (taking it off whatever wore it before). */
@@ -47,16 +62,17 @@ export class DogCostume {
     this.takeOff();
     if (this.back.children.length > 0) visual.attachments.back?.add(this.back);
     if (this.head.children.length > 0) visual.attachments.head?.add(this.head);
+    if (this.collar.children.length > 0) visual.attachments.collar?.add(this.collar);
+    if (this.mouth.children.length > 0) visual.attachments.mouth.add(this.mouth);
   }
 
   takeOff(): void {
-    this.back.removeFromParent();
-    this.head.removeFromParent();
+    for (const part of [this.back, this.head, this.collar, this.mouth]) part.removeFromParent();
   }
 
   /** Worn parts, for tests and checks. */
   get worn(): Object3D[] {
-    return [this.back, this.head].filter((part) => part.parent !== null);
+    return [this.back, this.head, this.collar, this.mouth].filter((part) => part.parent !== null);
   }
 
   dispose(): void {
@@ -125,6 +141,90 @@ export class DogCostume {
     this.mesh(buckle, gold, hat, [0, 0.013, 0.053]);
   }
 
+  // ---- Christmas (D38)
+
+  /** Moke: Santa's red suit with white fur trim, a black belt and gold buckle, and a floppy Santa hat. */
+  private buildSanta(): void {
+    const red = this.material(new MeshStandardMaterial({ color: '#c8102e', roughness: 0.75 }));
+    const white = this.material(new MeshStandardMaterial({ color: '#fbf8f2', roughness: 0.95 }));
+    const black = this.material(new MeshStandardMaterial({ color: '#17141a', roughness: 0.45 }));
+    const gold = this.material(new MeshStandardMaterial({ color: '#e3b23c', metalness: 0.6, roughness: 0.3 }));
+    // The suit: a smooth red shell round his middle (the pumpkin suit's size, so it sits the same).
+    const suit = this.mesh(this.geometry(new SphereGeometry(1, 40, 20).rotateX(Math.PI / 2)), red, this.back, [0, -0.088, 0.008], [0.124, 0.11, 0.16]);
+    suit.name = 'santa suit';
+    // White fur trim round its front and back edges, and the belt round his middle with its buckle on top.
+    const ring = this.geometry(new TorusGeometry(1, 0.14, 8, 32));
+    for (const z of [0.128, -0.128]) this.mesh(ring, white, this.back, [0, -0.088, 0.008 + z], [0.078, 0.069, 0.12]);
+    this.mesh(ring, black, this.back, [0, -0.088, 0.008], [0.126, 0.112, 0.09]);
+    this.mesh(this.geometry(new BoxGeometry(0.034, 0.008, 0.03)), gold, this.back, [0, 0.026, 0.008]);
+    this.mesh(this.geometry(new BoxGeometry(0.02, 0.009, 0.016)), black, this.back, [0, 0.028, 0.008]);
+    // The hat: a red cone flopping back over to one side, a white fur brim and a pom-pom.
+    const hat = new Group();
+    hat.name = 'santa hat';
+    hat.rotation.set(-0.25, 0, 0.18);
+    this.head.add(hat);
+    this.mesh(this.geometry(new TorusGeometry(0.055, 0.016, 8, 24)), white, hat, [0, 0.008, 0], undefined, [Math.PI / 2, 0, 0]);
+    this.mesh(this.geometry(new ConeGeometry(0.052, 0.07, 20, 1, true)), red, hat, [0, 0.043, 0]);
+    const tip = new Group();
+    tip.position.set(0, 0.076, 0);
+    tip.rotation.set(-1.0, 0, 0.35);
+    hat.add(tip);
+    this.mesh(this.geometry(new ConeGeometry(0.024, 0.07, 16)), red, tip, [0, 0.03, 0]);
+    this.mesh(this.geometry(new SphereGeometry(0.019, 12, 10)), white, tip, [0, 0.068, 0]);
+  }
+
+  /** Dougie: reindeer antlers, a shiny red nose, and a gold jingle bell on a red bow at his collar. */
+  private buildReindeer(): void {
+    const antler = this.material(new MeshStandardMaterial({ color: '#9a6a3c', roughness: 0.8 }));
+    const red = this.material(new MeshStandardMaterial({ color: '#e0141b', emissive: '#ff2418', emissiveIntensity: 0.6, roughness: 0.25 }));
+    const bow = this.material(new MeshStandardMaterial({ color: '#c8102e', roughness: 0.6 }));
+    const gold = this.material(new MeshStandardMaterial({ color: '#e3b23c', metalness: 0.7, roughness: 0.3 }));
+    // Antlers, one either side: a beam up and out, and two tines.
+    for (const side of [-1, 1]) {
+      const beam = this.geometry(tube([[side * 0.03, 0.0, 0], [side * 0.05, 0.04, -0.005], [side * 0.075, 0.075, -0.012], [side * 0.085, 0.105, -0.02]], 0.0075));
+      this.mesh(beam, antler, this.head, [0, 0, 0]).name = 'antler';
+      this.mesh(this.geometry(tube([[side * 0.052, 0.042, -0.005], [side * 0.04, 0.072, 0.012]], 0.0055)), antler, this.head, [0, 0, 0]);
+      this.mesh(this.geometry(tube([[side * 0.075, 0.075, -0.012], [side * 0.1, 0.09, 0.0]], 0.005)), antler, this.head, [0, 0, 0]);
+    }
+    // The red nose, just above and in front of his mouth.
+    this.mesh(this.geometry(new SphereGeometry(0.019, 14, 10)), red, this.mouth, [0, 0.035, 0.012]).name = 'red nose';
+    // The bell and its bow at the front of his collar.
+    this.mesh(this.geometry(new SphereGeometry(0.017, 12, 10)), gold, this.collar, [0, -0.02, 0.012]).name = 'jingle bell';
+    for (const side of [-1, 1]) this.mesh(this.geometry(new ConeGeometry(0.014, 0.03, 10)), bow, this.collar, [side * 0.016, 0.0, 0.01], undefined, [0, 0, side * Math.PI / 2]);
+    this.mesh(this.geometry(new SphereGeometry(0.008, 8, 6)), bow, this.collar, [0, 0, 0.012]);
+  }
+
+  /** Nori: a green elf hat with a red-and-white band and a bell on its curling tip, and a striped scarf. */
+  private buildElf(): void {
+    const green = this.material(new MeshStandardMaterial({ color: '#1f8a3a', roughness: 0.7, side: DoubleSide }));
+    const red = this.material(new MeshStandardMaterial({ color: '#c8102e', roughness: 0.65 }));
+    const white = this.material(new MeshStandardMaterial({ color: '#f7f4ee', roughness: 0.9 }));
+    const gold = this.material(new MeshStandardMaterial({ color: '#e3b23c', metalness: 0.7, roughness: 0.3 }));
+    const hat = new Group();
+    hat.name = 'elf hat';
+    hat.rotation.set(-0.15, 0, -0.2);
+    this.head.add(hat);
+    // The band: red and white rings, then the tall green cone curling over at its tip, a bell on the end.
+    const ring = this.geometry(new TorusGeometry(0.05, 0.009, 8, 24));
+    this.mesh(ring, red, hat, [0, 0.006, 0], undefined, [Math.PI / 2, 0, 0]);
+    this.mesh(ring, white, hat, [0, 0.022, 0], [0.97, 0.97, 0.97], [Math.PI / 2, 0, 0]);
+    this.mesh(this.geometry(new ConeGeometry(0.048, 0.1, 20, 1, true)), green, hat, [0, 0.063, 0]);
+    const tip = new Group();
+    tip.position.set(0, 0.11, 0);
+    tip.rotation.set(0.2, 0, -1.1);
+    hat.add(tip);
+    this.mesh(this.geometry(new ConeGeometry(0.014, 0.06, 12)), green, tip, [0, 0.025, 0]);
+    this.mesh(this.geometry(new SphereGeometry(0.012, 10, 8)), gold, tip, [0, 0.058, 0]).name = 'elf bell';
+    // The scarf's knot at the front of her collar, and its two striped tails hanging down.
+    this.mesh(this.geometry(new SphereGeometry(0.016, 10, 8)), red, this.collar, [0, 0, 0.01]);
+    for (const [side, i] of [[-1, 0], [1, 1]] as const) {
+      for (let k = 0; k < 4; k++) {
+        this.mesh(this.geometry(new BoxGeometry(0.024, 0.016, 0.006)), (k + i) % 2 === 0 ? red : white, this.collar,
+          [side * 0.012, -0.02 - k * 0.016, 0.014], undefined, [0, 0, side * 0.15]).name = 'scarf';
+      }
+    }
+  }
+
   private mesh(
     geometry: BufferGeometry,
     material: Material,
@@ -151,6 +251,11 @@ export class DogCostume {
     this.materials.push(material);
     return material;
   }
+}
+
+/** A thin curved tube through `points` (antlers). */
+function tube(points: [number, number, number][], radius: number): BufferGeometry {
+  return new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), Math.max(4, points.length * 4), radius, 6, false);
 }
 
 /**

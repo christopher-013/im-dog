@@ -473,7 +473,7 @@
             <button id="btn-dog-begin" class="btn btn-primary" type="button">
               <svg class="btn-icon" aria-hidden="true"><use href="#paw" /></svg>BEGIN
             </button>
-            <!-- Halloween only (D30): the dogs' costumes on or off (the same setting as on the pause screen). -->
+            <!-- Holidays only (Halloween D30, Christmas D38): the dogs' costumes on or off (the pause screen's setting). -->
             <button id="btn-costume" class="btn btn-link select-costume" type="button" aria-pressed="true" hidden>COSTUME: ON</button>
           </div>
           <p class="select-hint">
@@ -519,9 +519,17 @@
                 <option value="off">Off</option>
               </select>
             </div>
+            <div class="setting">
+              <label class="setting-label" for="setting-christmas">Christmas</label>
+              <select id="setting-christmas">
+                <option value="auto">Auto (1 – 26 Dec)</option>
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
             <div class="setting setting-toggle">
               <input id="setting-costumes" type="checkbox" />
-              <label class="setting-label" for="setting-costumes">Halloween costumes</label>
+              <label class="setting-label" for="setting-costumes">Holiday costumes</label>
             </div>
             <div class="setting">
               <label class="setting-label" for="setting-controller-buttons">Controller buttons</label>

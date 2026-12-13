@@ -3,6 +3,7 @@ import type { Visit } from '../activities/DoorDelivery';
 import { HALLOWEEN_VISIT } from '../config/halloween';
 import { HOME_ACTIVITIES } from '../config/homeActivities';
 import { TrickOrTreaters } from './TrickOrTreaters';
+import { Carolers } from './Carolers';
 import { createVisualState, HumanAnimationController } from '../human/HumanAnimationController';
 import { COURIER_LOOK, StylizedHumanVisual } from '../human/StylizedHumanVisual';
 
@@ -25,6 +26,7 @@ export class FrontDoor {
   private label: CanvasTexture | null = null;
   /** Halloween (D30): the children on the doorstep, and the shelf by the door with the candy bowl and biscuit jar. */
   private readonly trickOrTreaters = new TrickOrTreaters();
+  private readonly carolers = new Carolers();
   private readonly shelf = new Group();
   private readonly candyBowl = new Group();
   private readonly bowlOnShelf = { x: 0, y: 0, z: 0 };
@@ -96,6 +98,10 @@ export class FrontDoor {
     this.trickOrTreaters.object.position.set(0.78, 0, 0);
     this.trickOrTreaters.object.rotation.y = -Math.PI / 2;
     this.object.add(this.trickOrTreaters.object);
+    // Christmas: the carolers stand there too.
+    this.carolers.object.position.set(0.82, 0, 0);
+    this.carolers.object.rotation.y = -Math.PI / 2;
+    this.object.add(this.carolers.object);
     this.buildShelf(add);
   }
 
@@ -105,6 +111,10 @@ export class FrontDoor {
     this.setGlow(0.5);
     if (visit === 'trickOrTreat') {
       this.trickOrTreaters.show(true);
+      return;
+    }
+    if (visit === 'carolers') {
+      this.carolers.show(true);
       return;
     }
     this.visitor.object.visible = true;
@@ -144,7 +154,8 @@ export class FrontDoor {
     this.ringing = this.opened = false;
     this.setGlow(0);
     this.trickOrTreaters.show(false);
-    if (!this.visitor.object.visible) return; // the trick-or-treaters left no parcel
+    this.carolers.show(false);
+    if (!this.visitor.object.visible) return; // the trick-or-treaters and carolers leave no parcel
     this.visitor.object.visible = false;
     this.object.add(this.package);
     this.package.position.set(-0.48, 0.12, -0.62);
@@ -155,6 +166,7 @@ export class FrontDoor {
     this.ringing = this.opened = false;
     this.setGlow(0);
     this.trickOrTreaters.show(false);
+    this.carolers.show(false);
     this.visitor.object.visible = false;
     this.package.visible = false;
     this.hinge.rotation.y = 0;
@@ -168,6 +180,8 @@ export class FrontDoor {
     if (this.visitor.object.visible) this.visitor.apply(dt, this.animation.update(dt, this.pose));
     this.trickOrTreaters.setExcited(this.opened);
     this.trickOrTreaters.update(dt);
+    this.carolers.setSinging(this.opened);
+    this.carolers.update(dt);
   }
 
   /**
@@ -218,6 +232,7 @@ export class FrontDoor {
     this.visitor.object.removeFromParent();
     this.visitor.dispose();
     this.trickOrTreaters.dispose();
+    this.carolers.dispose();
     this.holdCandy(null);
     this.object.add(this.package);
     this.object.traverse((node) => {

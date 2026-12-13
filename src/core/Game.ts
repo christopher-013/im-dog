@@ -41,6 +41,7 @@ import { ToiletPaperMischief } from '../activities/ToiletPaperMischief';
 import { CouchPillows } from '../world/CouchPillows';
 import { FrontDoor } from '../world/FrontDoor';
 import { HalloweenDecor } from '../world/HalloweenDecor';
+import { ChristmasDecor } from '../world/ChristmasDecor';
 import { doorGlowWanted, GarageDoorGlow } from '../world/GarageDoorGlow';
 import { GarageView } from '../world/GarageView';
 import { nextRideCar } from '../world/cars';
@@ -229,6 +230,7 @@ export class Game {
   private season: Season | null = null;
   private settings: PlayerSettings = loadSettings();
   private readonly halloweenDecor = new HalloweenDecor();
+  private readonly christmasDecor = new ChristmasDecor();
   /** The Garage's door, roll-up door and the family car (Phase 6, D32). */
   // The car for each ride; at Christmas, Santa's sleigh takes its turn among them (D38).
   private readonly garage = new GarageView(() => nextRideCar(this.christmas));
@@ -468,6 +470,7 @@ export class Game {
     this.pillows?.reset();
     this.frontDoor.dispose();
     this.halloweenDecor.dispose();
+    this.christmasDecor.dispose();
     this.garage.dispose();
     this.garageGlow.dispose();
     this.costume?.dispose();
@@ -638,7 +641,7 @@ export class Game {
         this.showVoiceBubble('I win! Strongest in the house!');
       },
     });
-    this.scene.add(this.frontDoor.object, this.halloweenDecor.object, this.garage.object, this.garageGlow.object);
+    this.scene.add(this.frontDoor.object, this.halloweenDecor.object, this.christmasDecor.object, this.garage.object, this.garageGlow.object);
     this.scene.add(this.bathroom.object, this.conure.object);
     this.scent.register(this.biscuitTreat.scent);
     this.attention.register(this.biscuitTreat.attention);
@@ -665,10 +668,16 @@ export class Game {
       },
       onDefended: (visit) => {
         if (visit === 'trickOrTreat') return; // his moment is the pumpkin biscuit (biscuitTreat.onEat)
+        if (visit === 'carolers') {
+          this.showVoiceBubble('They sang at my door! I howled along!');
+          return;
+        }
         this.dogLogic.discover('bark=protector');
         this.showVoiceBubble('House defended! I am the protector!');
       },
       halloween: () => this.halloween,
+      christmas: () => this.christmas,
+      onCarol: () => this.audio.play('carol'),
       biscuit: { treat: this.biscuitTreat, scene: this.scene, openFloor: (x, z) => nav.isWalkable(x, z) },
       // Not while he's been asked, has asked or is out on a ride: he couldn't answer it.
       canRing: () => !this.rideOffer?.requested && !this.rideOffer?.running && !this.ride?.active,
@@ -1216,6 +1225,7 @@ export class Game {
     this.biscuitTreat.update();
     this.frontDoor.update(playing ? dt : 0);
     this.halloweenDecor.update(dt);
+    this.christmasDecor.update(dt);
     this.updateGarageGlow(dt, playing);
     this.household.update(dt, { effect: this.routine.effect, place: this.routine.place });
     this.updateBowls(playing ? dt : 0);
@@ -1728,6 +1738,7 @@ export class Game {
     this.christmas = christmasOn(this.settings.christmas);
     this.season = activeSeason(this.settings);
     this.halloweenDecor.visible = this.halloween;
+    this.christmasDecor.visible = this.christmas;
     this.frontDoor.setHalloween(this.halloween);
     this.ui.setHoliday(this.season !== null, this.settings.costumes);
     this.preview?.setCostumes(this.settings.costumes ? this.season : null);

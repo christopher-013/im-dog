@@ -52,6 +52,23 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, Christmas decorations and carolers (2026-12-13; owner request, D38; **owner approved commit/push to
+main** to test):
+- **Decor** (`world/ChristmasDecor.ts`, `CHRISTMAS_DECOR` in `config/christmas.ts`): a tree (tiers, ornaments, a
+  spiral of twinkling bulbs, a glowing star, a skirt and four presents) at (−1.25, 2.5) between the TV console and the
+  front door; coloured string lights across the living-room window; a wreath above the front door; a garland with
+  berries and three stockings on the family-room mantel. No colliders; shown only at Christmas (`Game.applySeason`).
+  Bulb colours twinkle by material (5 materials), not per bulb.
+- **Carolers** (`world/Carolers.ts`; `Visit` 'carolers'): during Christmas the doorbell visit is carolers instead of
+  the courier (Christmas beats Halloween's trick-or-treaters); three children in coats, scarves and bobble hats with
+  songbooks; with the door open they sing (mouths, sway, rising notes) and the game plays `carol` (traditional "We
+  Wish You a Merry Christmas", 9.6 s, `AUDIO.carolTune`); the door stays open `CHRISTMAS_VISIT.singTime` (10.2 s).
+  Bug caught in the browser check and fixed: the singing mouths were rescaled to 1 m spheres (test added).
+- Tests: decor placement/twinkle/disposal, carolers singing and size, the carol's notes and length, the carolers'
+  visit at the door (Christmas over Halloween). `npm test`: 112 files, 825 tests; typecheck and build clean. Browser
+  (headless, `christmas: 'on'`): the tree corner, the window and wreath, the mantel, the carolers at the open door; no
+  console errors. The carol's sound wasn't listened to (headless). Not on a phone.
+
 Claude Code, Christmas (2026-12-13; owner request, D38; committed and pushed to the working branch
 `claude/milestones-5-9-qagq4b`, **not** to `main` yet):
 - **Season**: `CHRISTMAS` 1 – 26 Dec (`config/seasons.ts`: `isChristmasDate`, `christmasOn`, `activeSeason`; Christmas

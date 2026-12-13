@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 import { HALLOWEEN_VISIT } from '../config/halloween';
+import { CHRISTMAS_VISIT } from '../config/christmas';
 import { HOME_ACTIVITIES } from '../config/homeActivities';
 import type { Treat } from '../heist/Treat';
 import type { HumanActivityController, HumanRole } from '../human/activities/HumanActivityController';
@@ -10,7 +11,7 @@ import type { Vec3Like } from '../physics/CharacterBody';
 import { DogActivity, type DogActivityContext } from './DogActivity';
 
 /** Who's at the door: the courier with a parcel, or (Halloween, D30) trick-or-treaters. */
-export type Visit = 'courier' | 'trickOrTreat';
+export type Visit = 'courier' | 'trickOrTreat' | 'carolers';
 
 interface DeliveryView {
   arrive(visit: Visit): void;
@@ -36,6 +37,10 @@ interface DeliveryDeps {
   random?: () => number;
   /** Halloween (D30): is it on right now? The next visitors are trick-or-treaters while it is. */
   halloween?: () => boolean;
+  /** Christmas (D38): is it on right now? The next visitors are carolers while it is. */
+  christmas?: () => boolean;
+  /** Christmas: the carolers start singing (the door's open). */
+  onCarol?(): void;
   /** Anything that should hold the bell for now (he's going for a ride): the visit waits until it's over. */
   canRing?: () => boolean;
   /** Halloween: the pumpkin biscuit the human brings him after the trick-or-treaters, and where it can go down. */
@@ -88,7 +93,11 @@ export class DoorDelivery extends DogActivity {
   }
 
   override get objective(): string | null {
-    if (this.ringing) return this.visit === 'trickOrTreat' ? 'Ding-dong! Trick-or-treaters! Run to the front door and bark!' : 'Ding-dong! Run to the front door and bark!';
+    if (this.ringing) {
+      if (this.visit === 'trickOrTreat') return 'Ding-dong! Trick-or-treaters! Run to the front door and bark!';
+      if (this.visit === 'carolers') return 'Ding-dong! Carolers! Run to the front door and bark!';
+      return 'Ding-dong! Run to the front door and bark!';
+    }
     if (this.step === 'biscuit') return 'A pumpkin biscuit, just for you! Go and get it!';
     if (this.guarding) return 'Moke is defending the house! Arf… grrr… arf!';
     if (this.acknowledged && !this.running) return 'Good bark! Your human will answer when free.';
@@ -113,7 +122,7 @@ export class DoorDelivery extends DogActivity {
           this.ringing = true;
           this.nextRing = 0;
           this.ringingFor = 0;
-          this.visit = this.deps.halloween?.() && this.deps.biscuit ? 'trickOrTreat' : 'courier';
+          this.visit = this.deps.christmas?.() ? 'carolers' : this.deps.halloween?.() && this.deps.biscuit ? 'trickOrTreat' : 'courier';
           this.deps.view.arrive(this.visit);
         }
       }
@@ -151,7 +160,8 @@ export class DoorDelivery extends DogActivity {
     this.collected = false;
     // Straight to the door (his guard barks carry on meanwhile), at a brisk pace.
     this.go('walk');
-    this.deps.routine.say(this.visit === 'trickOrTreat' ? HALLOWEEN_VISIT.lines.coming : 'Coming, Moke! I’ll get the door.', 'happy');
+    const coming = this.visit === 'trickOrTreat' ? HALLOWEEN_VISIT.lines.coming : this.visit === 'carolers' ? CHRISTMAS_VISIT.lines.coming : 'Coming, Moke! I’ll get the door.';
+    this.deps.routine.say(coming, 'happy');
   }
   protected onUpdate(): void {}
   protected onCancel(): void {
@@ -191,6 +201,16 @@ export class DoorDelivery extends DogActivity {
       case 'exchange':
         hold(intent, 'place', t.door, 0, t.handle);
         intent.reach = { x: t.door.x + 0.02, y: 1.02, z: t.door.z };
+        if (this.visit === 'carolers') {
+          // The door held open while they sing the carol through.
+          if (!this.collected) {
+            this.collected = true;
+            this.deps.onCarol?.();
+            this.deps.routine.say(CHRISTMAS_VISIT.lines.atDoor, 'happy');
+          }
+          if (this.elapsed >= CHRISTMAS_VISIT.singTime) this.go('close');
+          return true;
+        }
         if (this.visit === 'trickOrTreat') {
           // The candy bowl held out to the children while they pick.
           if (!this.collected) {
@@ -213,6 +233,7 @@ export class DoorDelivery extends DogActivity {
         this.deps.view.open(false);
         if (this.elapsed < t.closeTime) return true;
         this.deps.view.finish();
+        if (this.visit === 'carolers') this.deps.routine.say(CHRISTMAS_VISIT.lines.after, 'happy');
         if (this.visit === 'trickOrTreat' && this.deps.biscuit) {
           // Bowl back on its shelf, a biscuit from the jar beside it, and off to find him.
           this.deps.view.holdCandy(null);

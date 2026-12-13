@@ -164,6 +164,13 @@ console, on the family-room mantel and on the patio; paper bats strung over the 
 timings: `config/halloween.ts`.
 
 ### Going for a ride (`RideOffer.ts`, `ride/`; Phase 6, D33)
+Owner request, 2026-12-13 (Christmas decor and carolers, D38): while it's Christmas the house is decorated (a tree
+with twinkling lights and presents between the TV and the front door, lights across the living-room window, a wreath
+over the front door, a garland and stockings on the family-room mantel), and the doorbell brings **carolers** instead
+of the courier: bark at the door as usual; the human answers ("Carolers at the door! Coming, Moke!"), opens it and
+they sing "We Wish You a Merry Christmas" (about 10 s, the door held open), then "Merry Christmas, everyone!" and the
+dog's bubble: "They sang at my door! I howled along!". Config: `config/christmas.ts`.
+
 Owner request, 2026-12-13 (Christmas, D38): from 1 to 26 December (or with the pause screen's Christmas set to On) the
 dogs wear Christmas costumes (Moke as Santa, Dougie a reindeer with a red nose, Nori an elf; the costume button on
 Choose Your Dog and "Holiday costumes" on the pause screen switch them off), and **Santa's sleigh** takes its turn

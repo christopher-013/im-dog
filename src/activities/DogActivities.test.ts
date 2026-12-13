@@ -36,6 +36,7 @@ import { COURSE_REWARD } from '../config/obstacleCourse';
 import { roomAt } from '../world/home/layout';
 import { HUMAN_ACTIVITIES } from '../config/activities';
 import { placeById } from '../world/home/places';
+import { CHRISTMAS_VISIT } from '../config/christmas';
 import { HOME_ACTIVITIES } from '../config/homeActivities';
 import { MOKE_BODY } from '../config/movement';
 
@@ -133,9 +134,9 @@ class SearchProbe extends HumanProbe {
 }
 
 describe('Door delivery (the whole house and the household human)', () => {
-  async function deliveryWorld(seed = 41, random: () => number = () => 0, halloween = false, canRing?: () => boolean) {
+  async function deliveryWorld(seed = 41, random: () => number = () => 0, halloween = false, canRing?: () => boolean, christmas = false) {
     const w = await world(seed);
-    let rings = 0, rewards = 0, exchanges = 0, opens = 0, cancels = 0;
+    let rings = 0, rewards = 0, exchanges = 0, opens = 0, cancels = 0, carols = 0;
     const voices: string[] = [];
     const visitors: string[] = [];
     const candy: boolean[] = [];
@@ -150,6 +151,8 @@ describe('Door delivery (the whole house and the household human)', () => {
       onRing: () => rings++, onBark: () => { voices.push('bark'); delivery.noteBark(w.moke); },
       onGuardVoice: (kind) => voices.push(kind), onDefended: () => rewards++, random,
       halloween: () => halloween,
+      christmas: () => christmas,
+      onCarol: () => carols++,
       biscuit: { treat: biscuit, scene, openFloor: () => true },
       canRing,
     });
@@ -159,7 +162,7 @@ describe('Door delivery (the whole house and the household human)', () => {
       for (let i = 0; i < maxSeconds / DT && !delivery.ringing; i++) w.step(director);
       expect(delivery.ringing).toBe(true);
     };
-    return { ...w, delivery, director, tick, waitForRing, voices, visitors, candy, biscuit, counts: () => ({ rings, rewards, exchanges, opens, cancels }) };
+    return { ...w, delivery, director, tick, waitForRing, voices, visitors, candy, biscuit, counts: () => ({ rings, rewards, exchanges, opens, cancels, carols }) };
   }
 
   it('rings until a bark at the door, accepts one package, resumes the routine, and repeats', async () => {
@@ -255,6 +258,31 @@ describe('Door delivery (the whole house and the household human)', () => {
     for (let i = 0; i < 30 / DT && !eaten; i++) w.step(w.director);
     expect(eaten).toBe(true);
     expect(w.biscuit.state).toBe('eaten');
+    expect(w.counts().rewards).toBe(1);
+    expect(w.delivery.inProgress).toBe(false);
+  }, 60_000);
+
+  it('Christmas (D38): carolers instead of the courier; they sing the carol through at the open door, no parcel', async () => {
+    // Both holidays on: Christmas's carolers come.
+    const w = await deliveryWorld(53, () => 0, true, undefined, true);
+    w.waitForRing();
+    expect(w.visitors).toEqual(['carolers']);
+    expect(w.delivery.objective).toMatch(/Carolers/);
+    Object.assign(w.moke, { ...HOME_ACTIVITIES.delivery.stand, x: -2.2, z: 1.2 });
+    w.delivery.noteBark(w.moke);
+    let openedAt = -1, closedAt = -1;
+    for (let i = 0; i < 60 / DT && w.delivery.inProgress; i++) {
+      w.step(w.director);
+      if (openedAt < 0 && w.counts().opens > 0) openedAt = i * DT;
+      if (openedAt >= 0 && closedAt < 0 && w.said.includes(CHRISTMAS_VISIT.lines.after)) closedAt = i * DT;
+    }
+    expect(w.counts().carols).toBe(1);
+    expect(w.said).toContain(CHRISTMAS_VISIT.lines.coming);
+    expect(w.said).toContain(CHRISTMAS_VISIT.lines.atDoor);
+    // The door stays open the whole song.
+    expect(closedAt - openedAt).toBeGreaterThanOrEqual(CHRISTMAS_VISIT.singTime);
+    expect(w.counts().exchanges).toBe(0);
+    expect(w.biscuit.state).toBe('stored'); // Halloween's biscuit is for the trick-or-treaters only
     expect(w.counts().rewards).toBe(1);
     expect(w.delivery.inProgress).toBe(false);
   }, 60_000);

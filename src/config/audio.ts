@@ -16,6 +16,8 @@ export const AUDIO = {
   pour: 0.3,
   discovery: 0.35,
   doorbell: 0.75,
+  /** Christmas (D38): the carolers at the door singing "We Wish You a Merry Christmas" (traditional). */
+  carol: 0.32,
   /** Malibu the conure, playing with Moke. */
   chirp: 0.3,
   /** The squeaky fish toy, on each bite. */
@@ -29,6 +31,19 @@ export const AUDIO = {
   announce: 0.5,
   dogSwitch: 0.25,
   begin: 0.45,
+  /**
+   * The carol: "We Wish You a Merry Christmas" (a traditional English carol, public domain), its first verse, in G.
+   * Each note is [semitones above middle C, beats]; a beat lasts `beat` s. Sung by a little choir of soft voices.
+   */
+  carolTune: {
+    beat: 0.4,
+    notes: [
+      [2, 1], [7, 1], [7, 0.5], [9, 0.5], [7, 0.5], [6, 0.5], [4, 1], [4, 1], [4, 1],
+      [9, 1], [9, 0.5], [11, 0.5], [9, 0.5], [7, 0.5], [6, 1], [2, 1], [2, 1],
+      [11, 1], [11, 0.5], [12, 0.5], [11, 0.5], [9, 0.5], [7, 1], [4, 1], [2, 0.5], [2, 0.5],
+      [4, 1], [9, 1], [6, 1], [7, 2],
+    ] as const,
+  },
   /** Classic descending DING-DONG; the whole chime ends before the one-second audio cleanup. */
   doorbellChime: {
     notes: [659.25, 523.25],

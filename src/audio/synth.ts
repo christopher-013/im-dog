@@ -473,3 +473,37 @@ export const begin: Synth = (ctx, out, t0, pitch, noise) => {
     voice.stop(t0 + 0.55);
   }
 };
+
+/**
+ * The carolers (Christmas, D38): "We Wish You a Merry Christmas" (traditional), sung by a little choir: each note a
+ * soft triangle voice with a slow vibrato, a second voice a third below in the longer notes, swelling in and out
+ * like singing rather than striking like a bell. About 10 s.
+ */
+export const carol: Synth = (ctx, out, t0) => {
+  const tune = AUDIO.carolTune;
+  let t = t0;
+  for (const [step, beats] of tune.notes) {
+    const length = beats * tune.beat;
+    const voices: [number, number][] = [[step, 0.5]];
+    if (beats >= 1) voices.push([step - 3, 0.22]);
+    for (const [semitones, peak] of voices) {
+      const voice = ctx.createOscillator();
+      voice.type = 'triangle';
+      voice.frequency.value = 261.63 * Math.pow(2, semitones / 12);
+      const vibrato = ctx.createOscillator();
+      vibrato.frequency.value = 5.2;
+      const depth = ctx.createGain();
+      depth.gain.value = 3;
+      vibrato.connect(depth).connect(voice.frequency);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.08, length * 0.3));
+      g.gain.setValueAtTime(peak, t + length * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + length * 0.98);
+      voice.connect(g).connect(out);
+      voice.start(t); vibrato.start(t);
+      voice.stop(t + length); vibrato.stop(t + length);
+    }
+    t += length;
+  }
+};

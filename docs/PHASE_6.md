@@ -148,7 +148,8 @@ before 6.2 photo mode and 6.3 the day.
 ## Christmas (owner request, 2026-12-13; D38)
 Like Halloween (6.1), switched on by the calendar (1 – 26 December) or the pause screen: Christmas costumes for all
 three dogs (Moke Santa, Dougie a reindeer, Nori an elf), and Santa's sleigh with four reindeer as a holiday ride car
-that joins the rotation only during the season and flies the coast road.
+that joins the rotation only during the season and flies the coast road. Then the same day: Christmas decorations round
+the house and carolers at the front door (they sing a traditional carol).
 
 ## 6.5 Going for a ride
 **Second car (owner request, 2026-10-18; D36):** a silver DeLorean time-machine homage, built in code from the

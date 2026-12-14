@@ -40,6 +40,8 @@ export class AudioManager {
   private voiceDucked = false;
   /** Silenced on purpose (page hidden) until the next gesture: never revived behind the player's back. */
   private asleep = false;
+  /** How often something other than the game stopped the audio (the debug panel: iPhone speech, calls). */
+  stops = 0;
 
   get status(): string {
     if (this.failed) return 'unavailable';
@@ -61,7 +63,9 @@ export class AudioManager {
         // iPhone: speech (the announcer) can interrupt web audio, and it doesn't always come back by itself (the
         // music went silent after a dog's name was called, owner report 2026-12-14). Bring it back once it can.
         ctx.onstatechange = () => {
-          if (ctx.state !== 'running' && ctx.state !== 'closed') window.setTimeout(() => this.revive(), AUDIO.reviveDelay * 1000);
+          if (ctx.state === 'running' || ctx.state === 'closed' || this.asleep) return;
+          this.stops++;
+          window.setTimeout(() => this.revive(), AUDIO.reviveDelay * 1000);
         };
         this.updateMusic();
       }

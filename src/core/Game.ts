@@ -1876,7 +1876,8 @@ export class Game {
       state: this.state,
       'pointer lock': this.input.pointerLockSupported ? (this.input.isPointerLocked ? 'locked' : 'free') : 'unsupported',
       'fixed step': `${(this.fixedStep.step * 1000).toFixed(2)} ms`,
-      audio: `${this.audio.status}${this.audio.musicPlaying ? ` · music: ${this.audio.musicPlaying}` : ''} · session: ${this.audio.session}`,
+      audio: `${this.audio.status}${this.audio.musicPlaying ? ` · music: ${this.audio.musicPlaying}` : ''}`,
+      session: `${this.audio.session} · stopped ${this.audio.stops}×`,
       speech: this.announcer.available ? this.announcer.status : 'unavailable',
       barks: this.barkTimer.count,
     }));

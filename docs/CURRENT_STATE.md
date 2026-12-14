@@ -62,8 +62,12 @@ reached `main`: the name is now heard on the phone, but the music goes mute afte
   needed: Safari allows it once a gesture has started the audio). It also runs from the context's `statechange`,
   `AUDIO.reviveDelay` (0.3 s) after the audio stops. It never runs while the page is hidden: `suspend()` keeps the
   audio asleep until the next tap, as before.
+- **Owner's phone screenshots (`?debug`, on `6822e68`, the version that still switched the session):** audio
+  `running`, music playing, speech `done`, yet the music silent. So the audio wasn't stopped; its output was muted
+  while running, which points at the session switch this commit removes. `?debug` now puts the session on its own
+  line with a count of how often something else stopped the audio (`stopped N×`).
 - `npm test`: 112 files, 833 tests; typecheck and build clean; headless browser without console errors. **Not tested
-  on a phone.** If it still goes mute, `?debug`'s `audio` line shows the context state (`interrupted`/`suspended`).
+  on a phone.**
 
 Claude Code, phone sound (the dog's name not spoken, music fading) and Christmas more often (2026-12-14; owner
 request; pushed to `main` at the owner's request):

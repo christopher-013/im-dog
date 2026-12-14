@@ -102,25 +102,62 @@ describe('AudioManager (phones)', () => {
     expect(audio.session).toBe('playback');
   });
 
-  it('brings back audio that speech interrupted (iPhone), without a tap: when the line ends, and when it stops', async () => {
+  it('restarts audio that iPhone speech stopped once the line is over, not while the voice is still talking', async () => {
     const timers: (() => void)[] = [];
     globals.window = { setTimeout: (fn: () => void) => timers.push(fn) };
     const audio = new AudioManager();
     audio.unlock();
     const ctx = FakeContext.last! as FakeContext & { onstatechange: (() => void) | null };
-    // The announcer's line interrupts the audio...
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    // A line starts and interrupts the audio: nothing is resumed under the voice (that stayed silent on iPhone).
+    audio.duckForVoice(true);
+    ctx.state = 'interrupted';
+    ctx.onstatechange?.();
+    expect(timers).toHaveLength(0);
+    expect(ctx.resumes).toBe(0);
+    // The line ends: paused and started again.
+    audio.afterSpeech();
+    await settle();
+    expect(ctx.resumes).toBe(1);
+    expect(ctx.state).toBe('running');
+    // Later lines restart it too; its own pause inside a restart doesn't count as something stopping the audio.
+    audio.afterSpeech();
+    expect(ctx.state).toBe('suspended');
+    ctx.onstatechange?.();
+    expect(audio.stops).toBe(1);
+    expect(timers).toHaveLength(0);
+    await settle();
+    expect(ctx.resumes).toBe(2);
+    // Even reading "running" (iPhone leaves it silent) it's restarted after each line, and once by the next tap.
+    audio.afterSpeech();
+    await settle();
+    expect(ctx.resumes).toBe(3);
+    audio.wake();
+    await settle();
+    expect(ctx.resumes).toBe(4);
+    audio.wake(); // only once per line
+    await settle();
+    expect(ctx.resumes).toBe(4);
+    expect(audio.restarts).toBe(4);
+  });
+
+  it('restarts audio stopped with no line being said a moment later; never on a browser whose speech leaves it alone', async () => {
+    const timers: (() => void)[] = [];
+    globals.window = { setTimeout: (fn: () => void) => timers.push(fn) };
+    const desktop = new AudioManager();
+    desktop.unlock();
+    desktop.afterSpeech();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(FakeContext.last!.resumes).toBe(0);
+    expect(desktop.restarts).toBe(0);
+    const audio = new AudioManager();
+    audio.unlock();
+    const ctx = FakeContext.last! as FakeContext & { onstatechange: (() => void) | null };
     ctx.state = 'interrupted';
     ctx.onstatechange?.();
     expect(timers).toHaveLength(1);
-    timers.shift()!(); // ...and a moment later it's resumed.
+    timers.shift()!();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(ctx.resumes).toBe(1);
-    expect(ctx.state).toBe('running');
-    // And when a line is over.
-    ctx.state = 'interrupted';
-    audio.afterSpeech();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(ctx.resumes).toBe(2);
     expect(ctx.state).toBe('running');
   });
 

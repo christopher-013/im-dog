@@ -42,6 +42,12 @@ export class AudioManager {
   private asleep = false;
   /** How often something other than the game stopped the audio (the debug panel: iPhone speech, calls). */
   stops = 0;
+  /** How often the audio was restarted after that (the debug panel). */
+  restarts = 0;
+  /** The audio was stopped from outside since the last restart from a tap: the next tap restarts it too. */
+  private restartDue = false;
+  /** The game's own suspend() inside a restart (not something stopping the audio). */
+  private restarting = false;
 
   get status(): string {
     if (this.failed) return 'unavailable';
@@ -60,12 +66,14 @@ export class AudioManager {
         this.master.connect(ctx.destination);
         this.noise = whiteNoise(ctx, 1);
         this.ctx = ctx;
-        // iPhone: speech (the announcer) can interrupt web audio, and it doesn't always come back by itself (the
-        // music went silent after a dog's name was called, owner report 2026-12-14). Bring it back once it can.
+        // iPhone: the announcer's speech interrupts web audio, and audio resumed while the voice is still talking
+        // reads "running" but stays silent (the owner's debug screenshots, 2026-12-14). So it's restarted once the
+        // line is over (afterSpeech), or a moment after an interruption with no line being said.
         ctx.onstatechange = () => {
-          if (ctx.state === 'running' || ctx.state === 'closed' || this.asleep) return;
+          if (ctx.state === 'running' || ctx.state === 'closed' || this.asleep || this.restarting) return;
           this.stops++;
-          window.setTimeout(() => this.revive(), AUDIO.reviveDelay * 1000);
+          this.restartDue = true;
+          if (!this.voiceDucked) window.setTimeout(() => this.restart(), AUDIO.reviveDelay * 1000);
         };
         this.updateMusic();
       }
@@ -83,6 +91,12 @@ export class AudioManager {
   wake(): void {
     this.asleep = false;
     const ctx = this.ctx;
+    if (ctx && this.restartDue && !this.voiceDucked) {
+      // Stopped from outside since the last tap (iPhone speech): a restart inside a gesture surely brings it back.
+      this.restartDue = false;
+      this.restart();
+      return;
+    }
     if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || this.waking) return;
     this.waking = ctx
       .resume()
@@ -102,18 +116,22 @@ export class AudioManager {
   }
 
   /**
-   * Audio stopped by something other than us (iPhone speech, a short interruption) while the game is on screen:
-   * resume it without waiting for a tap. Safari allows this for a page whose audio a gesture already started; where
-   * it doesn't, the next tap wakes it as before.
+   * Audio stopped by something other than us (iPhone speech) while the game is on screen: pause it and start it again,
+   * even if it already reads "running", since that's what has the phone play the page's sound again. Safari allows
+   * this without a tap once a gesture has started the audio; where it doesn't, the next tap wakes it as before.
    */
-  private revive(): void {
+  private restart(): void {
     const ctx = this.ctx;
-    if (!ctx || this.asleep || this.waking || ctx.state === 'running' || ctx.state === 'closed') return;
-    this.waking = ctx
-      .resume()
+    if (!ctx || this.asleep || this.waking || ctx.state === 'closed') return;
+    this.restarts++;
+    this.restarting = true;
+    const paused = ctx.state === 'running' ? ctx.suspend() : Promise.resolve();
+    this.waking = paused
+      .then(() => ctx.resume())
       .catch(() => {})
       .finally(() => {
         this.waking = null;
+        this.restarting = false;
       });
   }
 
@@ -178,14 +196,17 @@ export class AudioManager {
   }
 
   /**
-   * A spoken line is over (the announcer's own timer, since phones don't always say): the music back to its level,
-   * and the audio resumed if the speech stopped it (iPhone). The audio session is never changed once the audio has
+   * A spoken line is over: the music back to its level, and on a phone whose speech has stopped the audio before
+   * (iPhone) the audio restarted, which brings the music back. The audio session is never changed once the audio has
    * started: switching it while playing interrupted the audio on iPhone (the music went silent, 2026-12-14).
    */
   afterSpeech(): void {
     this.voiceDucked = false;
     this.updateMusic();
-    this.revive();
+    if (this.stops > 0) {
+      this.restartDue = true;
+      this.restart();
+    }
   }
 
   /** The audio session the page asked for (the debug panel), where the browser has the API. */

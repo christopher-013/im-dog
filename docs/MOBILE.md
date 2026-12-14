@@ -105,8 +105,11 @@ touch ────────────┘
     only when busy and speaks a moment later (`ANNOUNCER.afterCancel`). The owner then heard the name, but the
     music went mute after it: re-asserting the audio session after each line (the first try) interrupted the audio.
     Now the session is set once, before the audio starts, and never changed; audio stopped by anything but the game
-    (iPhone speech) is resumed without a tap (`AudioManager.revive`, from `statechange` and after each line), except
-    while the page is hidden. `?debug` shows the audio state and the announcer's last status.
+    (iPhone speech) is brought back without a tap, except while the page is hidden. The owner's `?debug` screenshots
+    then showed iPhone speech interrupting the audio, and audio resumed while the voice was still talking reading
+    `running` but silent. So nothing is resumed under the voice: once each line ends the audio is paused and started
+    again (`AudioManager.restart`, only where speech has stopped the audio before), and once more by the next tap.
+    `?debug` shows the audio state, the stops and restarts, and the announcer's last status.
   - **Phone speakers** play almost nothing below ~400 Hz. Every sound was rendered offline and measured through a
     phone-speaker filter (two 400 Hz high-passes), at its in-game level:
 

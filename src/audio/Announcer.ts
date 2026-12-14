@@ -25,8 +25,8 @@ export class Announcer {
   /** Told when it starts and stops talking, so the music can dip under the voice. */
   onSpeaking: ((speaking: boolean) => void) | null = null;
   /**
-   * Told when a line is surely over (`ANNOUNCER.longestLine` after it was asked for), whether or not the browser said
-   * so: phones' speech can leave the page's other audio turned down (see AudioManager.afterSpeech).
+   * Told when a line is over: `ANNOUNCER.afterLine` after the browser says it ended, or `ANNOUNCER.longestLine` after
+   * it was asked for if it never says. iPhone speech stops the page's other audio (see AudioManager.afterSpeech).
    */
   onLineOver: (() => void) | null = null;
   /** What happened to the last line (the debug panel): queued, speaking, done, or the browser's error. */
@@ -83,11 +83,13 @@ export class Announcer {
         if (this.current !== line) return;
         this.status = `done "${text}"`;
         this.setSpeaking(false);
+        this.lineOverIn(ANNOUNCER.afterLine);
       };
       line.onerror = (e) => {
         if (this.current !== line) return;
         this.status = `error "${text}": ${(e as SpeechSynthesisErrorEvent | undefined)?.error ?? 'unknown'}`;
         this.setSpeaking(false);
+        this.lineOverIn(ANNOUNCER.afterLine);
       };
       const go = () => {
         this.laterTimer = null;
@@ -98,11 +100,7 @@ export class Announcer {
       this.status = `queued "${text}"`;
       if (busy) this.laterTimer = setTimeout(go, ANNOUNCER.afterCancel * 1000);
       else go();
-      if (this.overTimer) clearTimeout(this.overTimer);
-      this.overTimer = setTimeout(() => {
-        this.overTimer = null;
-        this.onLineOver?.();
-      }, ANNOUNCER.longestLine * 1000);
+      this.lineOverIn(ANNOUNCER.longestLine);
       return true;
     } catch {
       return false;
@@ -119,6 +117,15 @@ export class Announcer {
     } catch {
       // Nothing to stop.
     }
+  }
+
+  /** onLineOver in `seconds` (once: a later call replaces an earlier one). */
+  private lineOverIn(seconds: number): void {
+    if (this.overTimer) clearTimeout(this.overTimer);
+    this.overTimer = setTimeout(() => {
+      this.overTimer = null;
+      this.onLineOver?.();
+    }, seconds * 1000);
   }
 
   /** Some browsers never say a line has ended: after ANNOUNCER.longestLine it counts as over anyway. */

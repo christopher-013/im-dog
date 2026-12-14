@@ -61,6 +61,25 @@ describe('the Choose Your Dog announcer', () => {
     }
   });
 
+  it('says a line is over a moment after the browser says it ended (once, not again at the safety timeout)', () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeSpeech();
+      const announcer = new Announcer(f.speech, f.make);
+      let over = 0;
+      announcer.onLineOver = () => over++;
+      announcer.say('Nori!');
+      f.said[0]!.onend?.(new Event('end') as SpeechSynthesisEvent);
+      expect(announcer.status).toBe('done "Nori!"');
+      vi.advanceTimersByTime(ANNOUNCER.afterLine * 1000 + 10);
+      expect(over).toBe(1);
+      vi.advanceTimersByTime(ANNOUNCER.longestLine * 1000);
+      expect(over).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('says when it starts and stops talking (the music dips under it), ignoring lines it cut off', () => {
     vi.useFakeTimers();
     try {

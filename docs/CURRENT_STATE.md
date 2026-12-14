@@ -52,6 +52,20 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, the fight music still stopping after a dog's name on the owner's phone (2026-12-14; from the owner's
+`?debug` screenshots on `d69ac0d`):
+- **What the screenshots showed:** while "Choose your dog!" was being said the audio read `interrupted` (`stopped 1×`);
+  then `running` while the line was still being said (`stopped 2×`: the revive had resumed it under the voice), and from
+  then on the music stayed silent through "Duggie!", "Nori!", "Begin!" and into the house, still reading `running`
+  with no new stops. So iPhone speech interrupts the page's audio, and audio resumed under the voice stays silent.
+- **Fix:** nothing is resumed while the announcer is talking. When a line ends (`onend`, then `ANNOUNCER.afterLine`
+  0.25 s; or the 3 s safety), on a browser whose speech has stopped the audio before (`stops > 0`; never on desktop),
+  `AudioManager.restart()` pauses the audio and starts it again, even when it reads `running`, which is what has the
+  phone play the page's sound again (a resume of running audio does nothing). The next tap after a line restarts it once
+  more, inside the gesture. Its own pause doesn't count as a stop. `?debug` shows `restarted N×`.
+- `npm test`: 112 files, 835 tests; typecheck and build clean; headless browser without console errors. **Not tested
+  on a phone**: the restart is the best reading of the screenshots, not confirmed.
+
 Claude Code, the music going silent on phones after the dog's name (2026-12-14; owner report after the previous fix
 reached `main`: the name is now heard on the phone, but the music goes mute after it; desktop fine):
 - **Cause (most likely, from the previous change):** `AudioManager.afterSpeech()` switched the iPhone audio session

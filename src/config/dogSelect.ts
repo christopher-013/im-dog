@@ -64,6 +64,8 @@ export const ANNOUNCER = {
    * reports, a line spoken straight after a cancel (WebKit bugs 191745, 238189).
    */
   afterCancel: 0.15,
+  /** Seconds after a line ends before the game's audio is restarted (iPhone speech stops it; AudioManager.afterSpeech). */
+  afterLine: 0.25,
   pitch: 0.3,
   rate: 0.78,
   volume: 1,

@@ -415,8 +415,11 @@ export class CoastDrive {
     look.set(shot.look[0], shot.look[1], shot.look[2]);
     // Keep the window close-ups on the passenger, not the taller SUV's empty roofline.
     if (this.view === 'face' || this.view === 'alongside') {
+      // (And sideways: an open sleigh's dog looks over its side further in than a car's window.)
+      const dx = this.car.window.x + 0.9;
       const dy = this.car.window.y - 1.22;
       const dz = this.car.seats.passenger.z - 0.42;
+      pos.x += dx; look.x += dx;
       pos.y += dy; look.y += dy;
       pos.z += dz; look.z += dz;
     }

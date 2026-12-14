@@ -51,6 +51,8 @@ export interface RideCar {
   readonly intro?: CarIntro;
   /** The intro's own effects, `t` s into it (or null: it's over, or never was). */
   setIntro?(t: number | null): void;
+  /** How fast it's going in and out of the Garage (m/s): a team of reindeer prance to it. Optional. */
+  setMotion?(speed: number): void;
   /** Absolute simulation time, frozen by pause. Optional model-only effects. */
   updatePresentation?(time: number): void;
   setPassengerDoor(open: number): void;

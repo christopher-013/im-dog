@@ -12,6 +12,9 @@ import {
   QuadraticBezierCurve3,
   Shape,
   ExtrudeGeometry,
+  Float32BufferAttribute,
+  Points,
+  ShaderMaterial,
   SphereGeometry,
   TorusGeometry,
   TubeGeometry,
@@ -38,6 +41,7 @@ export class ChristmasDecor {
   private readonly geometries: BufferGeometry[] = [];
   private readonly materials: Material[] = [];
   private time = 0;
+  private readonly snow: Points<BufferGeometry, ShaderMaterial>;
 
   constructor() {
     this.object.name = 'Christmas decorations';
@@ -48,6 +52,7 @@ export class ChristmasDecor {
     this.buildWindowLights();
     this.buildWreath();
     this.buildMantel();
+    this.snow = this.buildSnow();
   }
 
   set visible(on: boolean) {
@@ -67,6 +72,7 @@ export class ChristmasDecor {
       const on = 0.55 + 0.45 * Math.max(0, Math.sin(this.time * CHRISTMAS_DECOR.twinkle * Math.PI * 2 + i * 1.7));
       m.color.copy(c.set(BULBS[i]!)).multiplyScalar(on);
     });
+    this.snow.material.uniforms.time!.value = this.time;
     const glimmer = 0.85 + 0.15 * Math.sin(this.time * 2.3);
     this.star.color.setRGB(1 * glimmer, 0.89 * glimmer, 0.48 * glimmer);
   }
@@ -213,6 +219,60 @@ export class ChristmasDecor {
       this.mesh(new BoxGeometry(0.14, 0.07, 0.05), red, stocking, [0.025, -0.27, 0]);
       this.mesh(new SphereGeometry(0.035, 10, 8), red, stocking, [0.09, -0.27, 0]);
     }
+  }
+
+  /**
+   * Snow outside the windows: one cloud of points over every box in `CHRISTMAS_DECOR.snow`, each flake falling in a
+   * loop from the top of its box to the ground and drifting a little, all moved by the GPU (a time uniform): no
+   * per-frame work but that one number.
+   */
+  private buildSnow(): Points<BufferGeometry, ShaderMaterial> {
+    const s = CHRISTMAS_DECOR.snow;
+    const rand = mulberry32(31);
+    const positions: number[] = [], spans: number[] = [], seeds: number[] = [];
+    for (const box of s.boxes) {
+      const n = Math.round((box.maxX - box.minX) * (box.maxZ - box.minZ) * box.density);
+      for (let i = 0; i < n; i++) {
+        positions.push(box.minX + rand() * (box.maxX - box.minX), rand() * box.height, box.minZ + rand() * (box.maxZ - box.minZ));
+        spans.push(box.height);
+        seeds.push(rand());
+      }
+    }
+    const geometry = this.geometry(new BufferGeometry());
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('span', new Float32BufferAttribute(spans, 1));
+    geometry.setAttribute('seed', new Float32BufferAttribute(seeds, 1));
+    const material = this.material(new ShaderMaterial({
+      uniforms: { time: { value: 0 }, speed: { value: s.speed }, size: { value: s.size } },
+      transparent: true, depthWrite: false,
+      vertexShader: `
+        uniform float time, speed, size;
+        attribute float span, seed;
+        varying float vAlpha;
+        void main() {
+          vec3 p = position;
+          // Fall in a loop down the box's height, each flake at its own pace, drifting as it goes.
+          p.y = mod(p.y - time * speed * (0.7 + 0.6 * seed), span);
+          p.x += sin(time * 0.9 + seed * 6.283) * 0.18;
+          p.z += cos(time * 0.7 + seed * 9.1) * 0.18;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = size * (0.7 + 0.6 * seed) * 900.0 / max(0.5, -mv.z);
+          // Fading in at the top and out at the ground.
+          vAlpha = smoothstep(0.0, 0.3, p.y) * smoothstep(span, span - 0.4, p.y);
+        }`,
+      fragmentShader: `
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          gl_FragColor = vec4(1.0, 1.0, 1.0, vAlpha * (1.0 - smoothstep(0.25, 0.5, d)) * 0.9);
+        }`,
+    }));
+    const points = new Points(geometry, material);
+    points.name = 'Snow';
+    this.object.add(points);
+    return points;
   }
 
   private mesh(geometry: BufferGeometry, material: Material, parent: Group, at: [number, number, number]): Mesh {

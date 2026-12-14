@@ -52,6 +52,23 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, Christmas snow, the TV movie, prancing reindeer and the dog's place in the sleigh (2026-12-14; owner
+request, D38; committed and pushed to the working branch `claude/milestones-5-9-qagq4b`, **not** to `main` yet):
+- **Snow** (`ChristmasDecor.buildSnow`, `CHRISTMAS_DECOR.snow`): one `Points` cloud over boxes outside the windows
+  (west strip before the painted garden, two north strips, the backyard), moved entirely in the vertex shader by a
+  time uniform; per-box density (strips 45/m², yard 12/m²). Test: no flake inside `HOME_BOUNDS`.
+- **TV**: `world/tv/WonderfulTown.ts` (channel 4, 25.5 s loop, 4:3 pillarbox, grain/flicker/scratches/vignette);
+  `TvChannels` takes `holidayShows` (`christmasShows()`), `setChristmas(on)` puts one set on it at once and lets it join
+  the channel-hopping, and takes it off air after. `Game.applySeason` calls it.
+- **Prancing**: `RideCar.setMotion(speed)`; `RideDirector.update` passes the car's speed outside the drive phase;
+  `SleighCar` eases a high-stepping trot (diagonal pairs, hooves forward) with a head nod, on top of the flying gallop.
+- **Sleigh pose**: `CARS.sleigh.headOut` lowered onto the seat (y 0) and inboard (x −0.14); the window line moved to
+  where his head looks over (x −0.66); `CoastDrive` now offsets the face/alongside shots sideways by each car's window x
+  too (no change for the cars, whose windows are at x ≈ −0.9).
+- `npm test`: 112 files, 829 tests; typecheck and build clean. Browser (headless): snow through the living-room window
+  and in the backyard, the movie's frames, the sleigh backing out (prancing), the dog in the sleigh (face/alongside).
+  Not on a phone.
+
 Claude Code, Christmas decorations and carolers (2026-12-13; owner request, D38; **owner approved commit/push to
 main** to test):
 - **Decor** (`world/ChristmasDecor.ts`, `CHRISTMAS_DECOR` in `config/christmas.ts`): a tree (tiers, ornaments, a

@@ -5,11 +5,17 @@ import { crt, type TvShow } from './draw';
 import { Gearbots } from './Gearbots';
 import { HighwayHero } from './HighwayHero';
 import { StarVoyagers } from './StarVoyagers';
+import { WonderfulTown } from './WonderfulTown';
 import { HOME_RUN_AT, WorldSeries } from './WorldSeries';
 
 /** Every show on the air. */
 export function tvShows(): TvShow[] {
   return [new Gearbots(), new HighwayHero(), new ChefShowdown(), new StarVoyagers()];
+}
+
+/** On only at Christmas (D38): the black-and-white classic. */
+export function christmasShows(): TvShow[] {
+  return [new WonderfulTown()];
 }
 
 interface Screen {
@@ -56,6 +62,9 @@ export class TvChannels {
   readonly inView: boolean[];
   /** Pictures drawn so far (tests, debug). */
   redraws = 0;
+  /** Every show: the regular ones, then the Christmas ones (on the air only while `christmas`). */
+  private readonly all: readonly TvShow[];
+  private christmas = false;
 
   constructor(
     materials: readonly MeshBasicMaterial[],
@@ -64,9 +73,11 @@ export class TvChannels {
     private readonly options = TV,
     readonly specialShow: TvShow = new WorldSeries(),
     private readonly homeRunAt = HOME_RUN_AT,
+    readonly holidayShows: readonly TvShow[] = christmasShows(),
   ) {
-    // Each show starts somewhere different; each TV on a different show.
-    this.clocks = shows.map((show) => random() * show.loop);
+    this.all = [...shows, ...holidayShows];
+    // Each show starts somewhere different; each TV on a different (regular) show.
+    this.clocks = this.all.map((show) => random() * show.loop);
     const order = shows.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
@@ -119,13 +130,13 @@ export class TvChannels {
 
   /** Which show each TV is on, in the order of the materials. */
   get onAir(): readonly TvShow[] {
-    return this.screens.map((s) => (this.special ? this.specialShow : this.shows[s.show]!));
+    return this.screens.map((s) => (this.special ? this.specialShow : this.all[s.show]!));
   }
 
   /** Each rendered frame (dt 0 while paused: the shows, and the channel-hopping, pause with the game). */
   update(dt: number): void {
     if (dt <= 0) return;
-    for (let i = 0; i < this.clocks.length; i++) this.clocks[i] = (this.clocks[i]! + dt) % this.shows[i]!.loop;
+    for (let i = 0; i < this.clocks.length; i++) this.clocks[i] = (this.clocks[i]! + dt) % this.all[i]!.loop;
     const special = this.special;
     if (special) {
       special.time += dt;
@@ -158,7 +169,7 @@ export class TvChannels {
   /** Which show TV `index` is on right now. */
   showOn(index: number): TvShow | null {
     const screen = this.screens[index];
-    return screen ? (this.special ? this.specialShow : this.shows[screen.show]!) : null;
+    return screen ? (this.special ? this.specialShow : this.all[screen.show]!) : null;
   }
 
   dispose(): void {
@@ -172,8 +183,35 @@ export class TvChannels {
    * A channel change: with a show that's on no TV (four shows, three sets), half the time one TV changes over to it;
    * otherwise two TVs swap. Either way they're all still on different shows.
    */
+  /**
+   * Christmas on or off (D38): its movie goes on the air (one TV switches straight over to it, so it's easy to find),
+   * or comes off it (a TV showing it changes to a regular show).
+   */
+  setChristmas(on: boolean): void {
+    if (on === this.christmas) return;
+    this.christmas = on;
+    const holiday = this.holidayShows.map((_, i) => this.shows.length + i);
+    if (on && holiday.length > 0 && this.screens.length > 0) {
+      const screen = this.screens[Math.floor(this.random() * this.screens.length)]!;
+      screen.show = holiday[Math.floor(this.random() * holiday.length)]!;
+      this.flick(screen);
+    } else if (!on) {
+      for (const screen of this.screens) {
+        if (!holiday.includes(screen.show)) continue;
+        const free = this.airing().filter((i) => !this.screens.some((s) => s.show === i));
+        screen.show = free[0] ?? 0;
+        this.flick(screen);
+      }
+    }
+  }
+
+  /** The shows on the air now: the regular ones, and at Christmas its movie too. */
+  private airing(): number[] {
+    return this.all.map((_, i) => i).filter((i) => i < this.shows.length || this.christmas);
+  }
+
   private switchChannels(): void {
-    const offAir = this.shows.map((_, i) => i).filter((i) => !this.screens.some((s) => s.show === i));
+    const offAir = this.airing().filter((i) => !this.screens.some((s) => s.show === i));
     if (offAir.length > 0 && (this.screens.length < 2 || this.random() < 0.5)) {
       const screen = this.screens[Math.floor(this.random() * this.screens.length)]!;
       screen.show = offAir[Math.floor(this.random() * offAir.length)]!;
@@ -257,7 +295,7 @@ export class TvChannels {
     if (!ctx || !texture) return;
     if (sharp) ctx.setTransform(this.options.detailScale, 0, 0, this.options.detailScale, 0, 0);
     const { width: W, height: H } = this.options;
-    const show = this.special ? this.specialShow : this.shows[screen.show]!;
+    const show = this.special ? this.specialShow : this.all[screen.show]!;
     if (screen.static > 0) snow(ctx, W, H);
     else show.draw(ctx, W, H, this.special ? this.special.time : this.clocks[screen.show]!);
     crt(ctx, W, H);

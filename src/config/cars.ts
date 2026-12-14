@@ -107,8 +107,9 @@ export const CARS = {
     pairs: [{ z: 1.75, x: 0.4 }, { z: 0.55, x: 0.4 }] as const,
     passenger: [-0.36, 0.78, -1.3] as const,
     driver: [0.36, 0.7, -1.3] as const,
-    window: [-0.74, 1.1, -1.2] as const,
-    headOut: { x: -0.3, y: 0.22, z: 0.06, heading: -Math.PI / 2 + 0.3, pitch: 0, headPitch: 0.25 },
+    // Where the dog looks over the side (an open sleigh: further in than a car's window).
+    window: [-0.66, 1.12, -1.2] as const,
+    headOut: { x: -0.14, y: 0.0, z: 0.06, heading: -Math.PI / 2 + 0.3, pitch: 0, headPitch: 0.25 },
     hover: {
       // The team's gallop picks up from `wheelDelay` over `wheelSeconds`; then up they go, well above the road.
       wheelDelay: 0.3, wheelSeconds: 1.4, liftDelay: 1.4, liftSeconds: 3.4,

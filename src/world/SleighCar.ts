@@ -46,7 +46,11 @@ export class SleighCar implements RideCar {
   private readonly sparkles: Points;
   private readonly sparkleColors: BufferAttribute;
   private noseGlow!: Mesh;
+  private lastTime: number | null = null;
   private gallop = 0;
+  /** Prancing out of (or back into) the Garage, 0..1, easing in and out with the sleigh's speed. */
+  private prance = 0;
+  private pranceAim = 0;
   private passengerOpen = 0;
   private driverOpen = 0;
   private greetOpen = 0;
@@ -160,12 +164,29 @@ export class SleighCar implements RideCar {
     this.sparkles.visible = this.gallop > 0.5;
   }
 
+  /** Moving in or out of the Garage at `speed` m/s: the reindeer prance (owner, 2026-12-14). */
+  setMotion(speed: number): void {
+    this.pranceAim = Math.min(1, speed / 0.6);
+  }
+
   /** The team's legs and bobbing, the red nose's glow and the sparkles, on game time (frozen by pause). */
   updatePresentation(time: number): void {
-    const g = this.gallop;
+    const dt = this.lastTime === null ? 0 : Math.max(0, time - this.lastTime);
+    this.lastTime = time;
+    this.prance += (this.pranceAim - this.prance) * Math.min(1, dt * 5);
+    const g = this.gallop, p = this.prance;
     for (const deer of this.deer) {
-      for (const { pivot, phase } of deer.legs) pivot.rotation.x = (0.55 * g) * Math.sin(time * 9 + phase) + 0.05 * Math.sin(time * 1.3 + phase);
-      deer.body.position.y = deer.base + 0.035 * g * Math.abs(Math.sin(time * 9 + deer.legs[0]!.phase));
+      deer.legs.forEach(({ pivot, phase }, i) => {
+        // Galloping (flying): long sweeps. Prancing: a high-stepping trot, diagonal pairs together, each hoof
+        // lifting forward sharply and setting down (only forward of straight, like a pony's high step).
+        const gallop = 0.55 * g * Math.sin(time * 9 + phase);
+        const trot = Math.max(0, Math.sin(time * 7 + deer.legs[0]!.phase + (i === 0 || i === 3 ? 0 : Math.PI)));
+        pivot.rotation.x = gallop - 0.75 * p * trot * trot + 0.05 * Math.sin(time * 1.3 + phase);
+      });
+      const bounce = 0.035 * g * Math.abs(Math.sin(time * 9 + deer.legs[0]!.phase)) + 0.025 * p * Math.abs(Math.sin(time * 7 + deer.legs[0]!.phase));
+      deer.body.position.y = deer.base + bounce;
+      // A proud nod of the head as they prance (the whole body pitches a touch).
+      deer.body.rotation.x = -0.04 * p * Math.sin(time * 14 + deer.legs[0]!.phase);
     }
     const glow = this.noseGlow.material as MeshBasicMaterial;
     glow.opacity = 0.45 + 0.2 * Math.sin(time * 3.1);

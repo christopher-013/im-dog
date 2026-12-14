@@ -164,6 +164,12 @@ console, on the family-room mantel and on the patio; paper bats strung over the 
 timings: `config/halloween.ts`.
 
 ### Going for a ride (`RideOffer.ts`, `ride/`; Phase 6, D33)
+Owner request, 2026-12-14 (Christmas, D38): snow falls outside the windows (the living room's, the dining room's,
+the gym's) and across the backyard; the TVs get a Christmas-only movie, **A WONDERFUL TOWN** (channel 4, black and white:
+a snowy main street, a bridge, home round the tree as a bell rings, The End), one set switching straight over to it
+when Christmas starts; the reindeer prance as the sleigh backs out of the Garage (and comes back in); and the dog sits
+down in the sleigh with his head over the side.
+
 Owner request, 2026-12-13 (Christmas decor and carolers, D38): while it's Christmas the house is decorated (a tree
 with twinkling lights and presents between the TV and the front door, lights across the living-room window, a wreath
 over the front door, a garland and stockings on the family-room mantel), and the doorbell brings **carolers** instead

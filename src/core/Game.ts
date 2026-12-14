@@ -1739,6 +1739,7 @@ export class Game {
     this.season = activeSeason(this.settings);
     this.halloweenDecor.visible = this.halloween;
     this.christmasDecor.visible = this.christmas;
+    this.room.tv.setChristmas(this.christmas);
     this.frontDoor.setHalloween(this.halloween);
     this.ui.setHoliday(this.season !== null, this.settings.costumes);
     this.preview?.setCostumes(this.settings.costumes ? this.season : null);

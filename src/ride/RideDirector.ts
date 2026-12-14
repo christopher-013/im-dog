@@ -209,9 +209,12 @@ export class RideDirector {
     this.cast.human.setSeeThrough(false);
     this.cast.dog.object.visible = true;
     this.camera.aspect = aspect;
+    const carZ = this.cast.garage.car.object.position.z;
     if (this.phase === 'out') this.updateOut(dt);
     else if (this.phase === 'drive') this.updateDrive(dt, aspect, auto);
     else if (this.phase === 'home') this.updateHome(dt);
+    // How fast the car's moving in and out of the Garage (the sleigh's reindeer prance as it goes).
+    if (this.phase !== 'drive' && dt > 0) this.cast.garage.car.setMotion?.(Math.abs(this.cast.garage.car.object.position.z - carZ) / dt);
     this.camera.updateProjectionMatrix();
   }
 

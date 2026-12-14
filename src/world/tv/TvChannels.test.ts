@@ -7,7 +7,8 @@ import { sceneAt, type Scenes } from './draw';
 import { SCENES as GEARBOTS_SCENES } from './Gearbots';
 import { SCENES as HIGHWAY_SCENES } from './HighwayHero';
 import { SCENES as VOYAGER_SCENES } from './StarVoyagers';
-import { TvChannels, tvShows } from './TvChannels';
+import { christmasShows, TvChannels, tvShows } from './TvChannels';
+import { SCENES as WONDERFUL_SCENES } from './WonderfulTown';
 import { HOME_RUN_AT, SCENES as SERIES_SCENES, WorldSeries } from './WorldSeries';
 
 /**
@@ -252,5 +253,41 @@ describe('The special broadcast (the World Series)', () => {
       expect(t, `seed ${seed}`).toBeGreaterThanOrEqual(firstMin - 1 / 30);
       expect(t, `seed ${seed}`).toBeLessThanOrEqual(firstMax + 1 / 30);
     }
+  });
+});
+
+describe('the Christmas movie (D38)', () => {
+  it('runs its scenes back to back, loops, and draws every frame without a bad number', () => {
+    const s = WONDERFUL_SCENES as Scenes<string>;
+    expect(s[0]!.from).toBe(0);
+    for (let i = 1; i < s.length; i++) expect(s[i]!.from).toBe(s[i - 1]!.to);
+    for (const show of christmasShows()) {
+      const { ctx, problems } = fakeContext(TV.width, TV.height);
+      for (let time = 0; time < show.loop; time += 1 / 24) show.draw(ctx, TV.width, TV.height, time);
+      expect(problems.slice(0, 5), show.name).toEqual([]);
+      expect(tvShows().map((r) => r.channel)).not.toContain(show.channel);
+    }
+  });
+
+  it('is on the air only at Christmas: one TV goes straight to it, it joins the channel-hopping, and goes when it ends', () => {
+    const quiet = { ...TV, special: { firstAfter: [1e9, 1e9], every: [1e9, 1e9] } } as unknown as typeof TV;
+    const tv = new TvChannels(screens(), mulberry32(7), tvShows(), quiet);
+    const movie = christmasShows()[0]!.name;
+    for (let t = 0; t < 300; t += 1 / 30) { tv.update(1 / 30); expect(tv.onAir.map((s) => s.name)).not.toContain(movie); }
+    tv.setChristmas(true);
+    expect(tv.onAir.map((s) => s.name)).toContain(movie);
+    let offAndOn = 0, last = true;
+    for (let t = 0; t < 900; t += 1 / 30) {
+      tv.update(1 / 30);
+      const names = tv.onAir.map((s) => s.name);
+      expect(new Set(names).size).toBe(3);
+      const on = names.includes(movie);
+      if (on !== last) offAndOn++;
+      last = on;
+    }
+    expect(offAndOn).toBeGreaterThan(0); // it's channel-hopped like the others
+    tv.setChristmas(false);
+    expect(tv.onAir.map((s) => s.name)).not.toContain(movie);
+    for (let t = 0; t < 300; t += 1 / 30) { tv.update(1 / 30); expect(tv.onAir.map((s) => s.name)).not.toContain(movie); }
   });
 });

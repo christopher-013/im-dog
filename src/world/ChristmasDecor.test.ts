@@ -1,7 +1,7 @@
 import { Box3, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { CHRISTMAS_DECOR } from '../config/christmas';
-import { CEILING } from './home/layout';
+import { CEILING, HOME_BOUNDS } from './home/layout';
 import { ChristmasDecor } from './ChristmasDecor';
 import { Carolers } from './Carolers';
 
@@ -46,6 +46,24 @@ describe('Christmas decorations (D38)', () => {
     decor.object.traverse((o) => { if (o instanceof Mesh) spies.push(vi.spyOn(o.geometry, 'dispose'), vi.spyOn(o.material as MeshBasicMaterial, 'dispose')); });
     decor.dispose();
     for (const spy of spies) expect(spy).toHaveBeenCalled();
+  });
+});
+
+describe('snow outside the windows (D38)', () => {
+  it('falls only outdoors: every flake outside the house walls, and it moves on game time', () => {
+    const decor = new ChristmasDecor();
+    const snow = decor.object.getObjectByName('Snow') as unknown as { geometry: import('three').BufferGeometry; material: import('three').ShaderMaterial };
+    const position = snow.geometry.attributes.position!;
+    expect(position.count).toBeGreaterThan(1000);
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), z = position.getZ(i);
+      const indoors = x > HOME_BOUNDS.minX && x < HOME_BOUNDS.maxX && z > HOME_BOUNDS.minZ && z < HOME_BOUNDS.maxZ;
+      expect(indoors, `flake ${i} at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
+    }
+    decor.visible = true;
+    decor.update(2);
+    expect(snow.material.uniforms.time!.value).toBeCloseTo(2);
+    decor.dispose();
   });
 });
 

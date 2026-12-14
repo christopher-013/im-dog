@@ -30,4 +30,22 @@ export const CHRISTMAS_DECOR = {
   mantel: { x: 14.55, y: 1.38, z: 5.12, length: 1.9, stockings: [-0.62, 0, 0.62], front: 0.13 },
   /** How the tree's lights twinkle (cycles a second). */
   twinkle: 1.3,
+  /**
+   * Snow falling outside (owner, 2026-12-14): only in the boxes outside the windows (never indoors), each between
+   * the house wall and the painted garden beyond it, or across the backyard. Each box's `density`: flakes per square
+   * metre of ground (the thin strips outside windows need more to read as falling snow); they fall `speed` m/s (±30%),
+   * drift a little, and are `size` m across.
+   */
+  snow: {
+    boxes: [
+      // West: the living-room window and the front door (the painted garden is 1.6 m out).
+      { minX: -5.0, maxX: -3.66, minZ: -2.8, maxZ: 3.0, height: 3.2, density: 45 },
+      // North: the dining-room window and the gym's (their painted gardens are 1.4 m out).
+      { minX: 7.4, maxX: 10.3, minZ: -5.6, maxZ: -4.36, height: 2.8, density: 45 },
+      { minX: 12.9, maxX: 15.3, minZ: -5.6, maxZ: -4.36, height: 2.8, density: 45 },
+      // East: the backyard, through the family-room windows and the gym's glass doors (and out in it).
+      { minX: 17.05, maxX: 32.1, minZ: -5.4, maxZ: 4.4, height: 4.5, density: 12 },
+    ],
+    speed: 0.7, size: 0.035,
+  },
 } as const;

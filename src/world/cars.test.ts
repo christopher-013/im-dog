@@ -289,3 +289,23 @@ describe('the black talking car (KITT homage, D37)', () => {
     for (const dispose of disposals) expect(dispose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Santa's sleigh (D38)", () => {
+  it('its reindeer prance when it moves in and out of the Garage, and stand still when it stops', () => {
+    const car = createCar('sleigh');
+    // Each reindeer: its root > its body > four leg pivots (groups).
+    const legs: import('three').Object3D[] = [];
+    car.object.traverse((o) => { if (!(o instanceof Mesh) && o.parent?.parent?.name.includes('eindeer')) legs.push(o); });
+    expect(legs.length).toBe(16);
+    car.setMotion!(0);
+    for (let t = 0; t < 2; t += 1 / 30) car.updatePresentation!(t);
+    let still = 0;
+    for (let t = 2; t < 3; t += 1 / 30) { car.updatePresentation!(t); for (const leg of legs) still = Math.max(still, Math.abs(leg.rotation.x)); }
+    car.setMotion!(1.2);
+    let prancing = 0;
+    for (let t = 3; t < 5; t += 1 / 30) { car.updatePresentation!(t); for (const leg of legs) prancing = Math.max(prancing, Math.abs(leg.rotation.x)); }
+    expect(still).toBeLessThan(0.1);
+    expect(prancing).toBeGreaterThan(0.5);
+    car.dispose();
+  });
+});

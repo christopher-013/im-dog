@@ -69,6 +69,8 @@ export const ANNOUNCER = {
    * first dog's name tapped during "Choose your dog!", owner 2026-12-14): it's said once more.
    */
   retryAfter: 0.7,
+  /** Said silently (volume 0) in the announcer's voice before its first line, so a phone has the voice ready. */
+  warmUp: ',',
   /** Seconds after a line ends before the game's audio is restarted (iPhone speech stops it; AudioManager.afterSpeech). */
   afterLine: 0.25,
   pitch: 0.3,

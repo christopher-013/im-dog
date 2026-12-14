@@ -52,6 +52,15 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, phone sound round 6 (2026-12-14; owner on `7e4a004`: the first dog picked, Nori, still not said). The
+`?debug` screenshots showed `speaking "Nori!"` (the iPhone reported the line had started) but nothing heard, and no end
+until the 3 s safety. Cause: the announcer picked its voice the first time it spoke, and Safari's voice list is often
+still empty then, so "Choose your dog!" used the default voice and the first name switched to the chosen one, which
+iPhone said silently the first time; later names kept that voice and were heard. Now the voices are asked for when the
+page loads (and picked again on `voiceschanged`), the voice is settled by the first line and never changes, and before
+the first line in a chosen voice a silent line (`ANNOUNCER.warmUp`, volume 0) readies it inside the PLAY tap.
+`npm test`: 112 files, 840 tests; typecheck and build clean. Not tested on a phone.
+
 Claude Code, phone sound round 5 (2026-12-14; owner on `ac97613`: the first dog picked after PLAY isn't named; music
 fine). The `?debug` audio log showed `restart (tap)` at the very moment of that pick (11.1 s, "Nori!"): the tap that picks
 a dog restarted the audio (the fallback kept from round 4) just as the name started, losing it. Later picks had no tap

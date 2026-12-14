@@ -6,20 +6,55 @@ const voice = (name: string, lang = 'en-US', isDefault = false) => ({ name, lang
 
 function fakeSpeech(voices: SpeechSynthesisVoice[] = []) {
   const said: SpeechSynthesisUtterance[] = [];
+  const warmUps: SpeechSynthesisUtterance[] = [];
   let cancelled = 0;
   // Like a browser: speaking from a speak() until its line ends or is cancelled.
   const speech = {
     speaking: false as boolean, pending: false,
-    speak: (u: SpeechSynthesisUtterance) => { said.push(u); speech.speaking = true; },
+    // The silent warm-up before the first line (ANNOUNCER.warmUp) is kept apart from what's said.
+    speak: (u: SpeechSynthesisUtterance) => { (u.volume === 0 ? warmUps : said).push(u); speech.speaking = true; },
     cancel: () => { cancelled++; speech.speaking = false; },
     getVoices: () => voices,
     resume: () => {},
   } satisfies SpeechLike & { speaking: boolean };
   const make = (text: string) => ({ text, pitch: 1, rate: 1, volume: 1, lang: '', voice: null }) as unknown as SpeechSynthesisUtterance;
-  return { speech, make, said, cancelled: () => cancelled };
+  return { speech, make, said, warmUps, cancelled: () => cancelled };
 }
 
 describe('the Choose Your Dog announcer', () => {
+  it("settles on one voice for good, loaded before the first line; readies it with a silent line first (iPhone)", () => {
+    const voices: SpeechSynthesisVoice[] = [];
+    let changed: (() => void) | null = null;
+    const f = fakeSpeech(voices);
+    const speech = { ...f.speech, getVoices: () => voices, addEventListener: (_: string, fn: () => void) => { changed = fn; } };
+    const announcer = new Announcer(speech, f.make);
+    // Safari loads its voices a moment after the page asks, before PLAY.
+    voices.push(voice('Samantha', 'en-US', true), voice('Daniel', 'en-GB'));
+    changed!();
+    announcer.say(ANNOUNCER.choose);
+    expect(f.warmUps).toHaveLength(1);
+    expect(f.warmUps[0]!.voice?.name).toBe('Daniel');
+    expect(f.said[0]!.voice?.name).toBe('Daniel');
+    // More voices later never change it, and there's only the one warm-up.
+    voices.unshift(voice('Arthur', 'en-GB'));
+    changed!();
+    f.speech.speaking = false;
+    announcer.say(ANNOUNCER.dogName('Nori'));
+    expect(f.said.map((u) => u.voice?.name)).toEqual(['Daniel', 'Daniel']);
+    expect(f.warmUps).toHaveLength(1);
+  });
+
+  it('keeps the default voice for every line if the voices only arrive after the first one', () => {
+    const voices: SpeechSynthesisVoice[] = [];
+    const f = fakeSpeech(voices);
+    const announcer = new Announcer({ ...f.speech, getVoices: () => voices }, f.make);
+    announcer.say(ANNOUNCER.choose);
+    voices.push(voice('Daniel', 'en-GB'));
+    announcer.say(ANNOUNCER.dogName('Nori'));
+    expect(f.said.every((u) => u.voice === null)).toBe(true);
+    expect(f.warmUps).toHaveLength(0);
+  });
+
   it("calls out each dog's name as it's picked: at once when quiet, a moment after cutting off a line (iPhone)", () => {
     vi.useFakeTimers();
     try {

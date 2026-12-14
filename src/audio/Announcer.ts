@@ -10,6 +10,8 @@ export interface SpeechLike {
   readonly pending?: boolean;
   /** Un-stick a paused queue (some browsers park it after a cancel). */
   resume?(): void;
+  /** Safari loads its voices a moment after they're first asked for, and says so with 'voiceschanged'. */
+  addEventListener?(type: 'voiceschanged', listener: () => void): void;
 }
 
 type UtteranceFactory = (text: string) => SpeechSynthesisUtterance;
@@ -38,11 +40,24 @@ export class Announcer {
   private current: SpeechSynthesisUtterance | null = null;
   private speakingNow = false;
   private quietTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The voice is settled once the first line is said: it never changes after (see pickVoice). */
+  private voiceSettled = false;
+  private warmed = false;
 
   constructor(
     private readonly speech: SpeechLike | null = browserSpeech(),
     private readonly utterance: UtteranceFactory | null = browserUtterance(),
-  ) {}
+  ) {
+    // Ask for the voices as the page loads, so they're there by PLAY (Safari loads them only once asked).
+    try {
+      this.voice = pickAnnouncerVoice(speech?.getVoices() ?? []);
+      speech?.addEventListener?.('voiceschanged', () => {
+        if (!this.voiceSettled) this.voice = pickAnnouncerVoice(speech.getVoices());
+      });
+    } catch {
+      // No voices yet: the first line picks one.
+    }
+  }
 
   /** Can it speak at all here? */
   get available(): boolean {
@@ -70,6 +85,16 @@ export class Announcer {
       line.rate = ANNOUNCER.rate;
       line.volume = ANNOUNCER.volume;
       const voice = this.pickVoice();
+      if (voice && !this.warmed && !busy) {
+        // iPhone said the first line in a voice it hadn't used yet silently (the first dog's name, owner
+        // 2026-12-14): a silent line in that voice first, inside this same tap, readies it.
+        this.warmed = true;
+        const warm = this.utterance(ANNOUNCER.warmUp);
+        warm.voice = voice;
+        warm.lang = voice.lang;
+        warm.volume = 0;
+        speech.speak(warm);
+      }
       if (voice) {
         line.voice = voice;
         line.lang = voice.lang;
@@ -156,11 +181,16 @@ export class Announcer {
     this.onSpeaking?.(speaking);
   }
 
-  /** An English voice, preferring ones known to be low (see ANNOUNCER.preferredVoices); null for the default. */
+  /**
+   * An English voice, preferring ones known to be low (see ANNOUNCER.preferredVoices); null for the default. Settled
+   * by the first line and never changed after: switching voice between lines (the voices loading late, after "Choose
+   * your dog!") had iPhone say the first line in the new voice silently.
+   */
   private pickVoice(): SpeechSynthesisVoice | null {
-    if (this.voice) return this.voice;
-    const voices = this.speech?.getVoices() ?? [];
-    this.voice = pickAnnouncerVoice(voices);
+    if (!this.voiceSettled) {
+      this.voice = pickAnnouncerVoice(this.speech?.getVoices() ?? []) ?? this.voice;
+      this.voiceSettled = true;
+    }
     return this.voice;
   }
 }

@@ -52,6 +52,13 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, phone sound round 5 (2026-12-14; owner on `ac97613`: the first dog picked after PLAY isn't named; music
+fine). The `?debug` audio log showed `restart (tap)` at the very moment of that pick (11.1 s, "Nori!"): the tap that picks
+a dog restarted the audio (the fallback kept from round 4) just as the name started, losing it. Later picks had no tap
+restart pending, so they were named. The same log showed the restarts without a tap working (`→ running`, the fight
+music playing), so the tap restart is gone: the audio is restarted only after a line ends (and after a stop with no
+line being said). `npm test`: 112 files, 838 tests; typecheck and build clean. Not tested on a phone.
+
 Claude Code, phone sound round 4 (2026-12-14; owner on `7b67729`: names spoken and music playing, but the first name
 picked, Nori, wasn't said, and no music before the game starts):
 - **First name lost:** picked while the slow "Choose your dog!" was still being said, so that line was cut off and the

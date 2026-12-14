@@ -140,18 +140,17 @@ describe('AudioManager (phones)', () => {
     expect(timers).toHaveLength(0);
     await settle();
     expect(ctx.resumes).toBe(2);
-    // Even reading "running" (iPhone leaves it silent) it's restarted after each line, and once by the next tap.
+    // Even reading "running" (iPhone leaves it silent) it's restarted after each line, but never by a tap: a tap on
+    // Choose Your Dog says a name, and a restart as it starts lost the name on iPhone.
     audio.afterSpeech();
     await settle();
     expect(ctx.resumes).toBe(3);
     audio.wake();
     await settle();
-    expect(ctx.resumes).toBe(4);
-    audio.wake(); // only once per line
-    await settle();
-    expect(ctx.resumes).toBe(4);
-    expect(audio.restarts).toBe(4);
-    expect(audio.log).toMatch(/restart \(tap\)/);
+    expect(ctx.resumes).toBe(3);
+    expect(audio.restarts).toBe(3);
+    expect(audio.log).toMatch(/restart \(line over\)/);
+    expect(audio.log).not.toMatch(/tap/);
   });
 
   it('restarts audio stopped with no line being said a moment later; never on a browser whose speech leaves it alone', async () => {

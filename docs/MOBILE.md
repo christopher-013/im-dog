@@ -108,7 +108,8 @@ touch ────────────┘
     (iPhone speech) is brought back without a tap, except while the page is hidden. The owner's `?debug` screenshots
     then showed iPhone speech interrupting the audio, and audio resumed while the voice was still talking reading
     `running` but silent. So nothing is resumed under the voice: once each line ends the audio is paused and started
-    again (`AudioManager.restart`, only where speech has stopped the audio before), and once more by the next tap.
+    again (`AudioManager.restart`, only where speech has stopped the audio before), never by a tap: a restart from
+    the tap that picks a dog lost that dog's name (the owner's audio log showed `restart (tap)` at the first pick).
     `?debug` shows the audio state, the stops and restarts, and the announcer's last status.
   - **Phone speakers** play almost nothing below ~400 Hz. Every sound was rendered offline and measured through a
     phone-speaker filter (two 400 Hz high-passes), at its in-game level:

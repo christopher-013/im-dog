@@ -44,8 +44,6 @@ export class AudioManager {
   stops = 0;
   /** How often the audio was restarted after that (the debug panel). */
   restarts = 0;
-  /** The audio was stopped from outside since its last restart: the next tap restarts it. */
-  private restartDue = false;
   /** The game's own suspend() calls whose "suspended" hasn't been reported yet (not something stopping the audio). */
   private ownSuspends = 0;
   /** The last few things that happened to the audio (the debug panel), newest last. */
@@ -86,7 +84,6 @@ export class AudioManager {
           this.note(ctx.state);
           if (ctx.state === 'running' || ctx.state === 'closed' || this.asleep) return;
           this.stops++;
-          this.restartDue = true;
           if (!this.voiceDucked) window.setTimeout(() => this.restart('after stop'), AUDIO.reviveDelay * 1000);
         };
         this.updateMusic();
@@ -105,12 +102,6 @@ export class AudioManager {
   wake(): void {
     this.asleep = false;
     const ctx = this.ctx;
-    if (ctx && this.restartDue && !this.voiceDucked) {
-      // Stopped from outside since the last tap (iPhone speech): a restart inside a gesture surely brings it back.
-      this.restartDue = false;
-      this.restart('tap');
-      return;
-    }
     if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || this.waking) return;
     this.waking = ctx
       .resume()
@@ -233,12 +224,9 @@ export class AudioManager {
   afterSpeech(): void {
     this.voiceDucked = false;
     this.updateMusic();
-    if (this.stops > 0) {
-      // And once more by the next tap (a restart inside a gesture surely plays): which of the two brings the sound
-      // back on iPhone isn't known yet, see the debug panel's audio log.
-      this.restartDue = true;
-      this.restart('line over');
-    }
+    // Never on a tap: a tap on Choose Your Dog also says a name, and restarting the audio as the name starts lost it
+    // on iPhone (the owner's audio log, 2026-12-14). Restarts without a tap work there.
+    if (this.stops > 0) this.restart('line over');
   }
 
   /** The audio session the page asked for (the debug panel), where the browser has the API. */

@@ -70,11 +70,6 @@ export const AUDIO = {
   iosSession: 'playback',
   /** The audio session types a phone test may ask for (`?session=…`, see AudioManager.sessionOverride). */
   sessionTypes: ['auto', 'playback', 'ambient', 'transient', 'transient-solo'] as readonly string[],
-  /**
-   * Seconds after the audio is stopped by something other than the game (iPhone speech) before it's resumed
-   * without a tap; a moment, so the interruption has ended.
-   */
-  reviveDelay: 0.3,
   /** After a line, how many seconds at most to wait for the speech voice to be quiet before restarting the audio. */
   quietTries: 4,
 } as const;

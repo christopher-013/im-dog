@@ -81,8 +81,9 @@ export class AudioManager {
         this.noise = whiteNoise(ctx, 1);
         this.ctx = ctx;
         // iPhone: the announcer's speech interrupts web audio, and audio resumed while the voice is still talking
-        // reads "running" but stays silent (the owner's debug screenshots, 2026-12-14). So it's restarted once the
-        // line is over (afterSpeech), or a moment after an interruption with no line being said.
+        // reads "running" but stays silent (the owner's debug screenshots, 2026-12-14). So it's restarted once each
+        // line is over (afterSpeech). Only then: iPhone reports stops late, and a restart on each report landed on
+        // the next name and lost it (round 9). Any other stop (a call) is woken by the next tap, as always.
         ctx.onstatechange = () => {
           if (ctx.state === 'suspended' && this.ownSuspends > 0) {
             this.ownSuspends--;
@@ -91,11 +92,6 @@ export class AudioManager {
           this.note(ctx.state);
           if (ctx.state === 'running' || ctx.state === 'closed' || this.asleep) return;
           this.stops++;
-          // Not under a line: the restart after it ends brings the audio back then.
-          if (this.voiceDucked || this.isSpeechBusy()) return;
-          window.setTimeout(() => {
-            if (!this.voiceDucked && !this.isSpeechBusy()) this.restart('after stop');
-          }, AUDIO.reviveDelay * 1000);
         };
         this.updateMusic();
       }

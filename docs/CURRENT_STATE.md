@@ -52,6 +52,13 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, phone sound round 9 (2026-12-14; owner on `3bcebd4`: a dog picked early still isn't named; waiting
+works). All three failed picks' logs read `→ running · restart (after stop)` with the name speaking: the restart 0.3 s
+after each reported stop. iPhone reports stops late (after a restart has finished), so that restart landed on the
+next name. It's gone: the audio is restarted only once each line is over (`afterSpeech`, waiting for the voice to be
+quiet); any other stop (a call) is woken by the next tap, as before this work. `AUDIO.reviveDelay` removed.
+`npm test`: 112 files, 844 tests; typecheck and build clean. Not tested on a phone.
+
 Claude Code, phone sound round 8 (2026-12-14; owner on `197374c`: mostly works, but a dog picked too soon after
 "Choose your dog!" isn't named). The log of the failed pick: `→ running · 6.9 restart (after stop)` with
 `speaking "Duggie!"`: the tap came while the audio was still restarting (iPhone takes up to a second, e.g. 12.0 restart
@@ -64,8 +71,8 @@ Claude Code, phone sound round 7 (2026-12-14; owner on `17f7ca0`: a regression, 
 music with it). The audio log showed `restart (after stop) · suspended` while "Choose your dog!" was being said: the
 silent warm-up line stopped the audio, and since the warm-up isn't a line the music dips for, the game restarted the
 audio 0.3 s later, under "Choose your dog!". Now the audio is never restarted while the speech voice is busy
-(`Announcer.busy`: saying, waiting after a cut-off, or the browser speaking; `AudioManager.isSpeechBusy`), and the
-restart after a line waits for quiet (checking each second, at most `AUDIO.quietTries` 4 s). The early voice load,
+(`Announcer.busy`: saying, waiting after a cut-off, or the browser speaking; `AudioManager.isSpeechBusy`; the restart
+after a stop was later removed, round 9), and the restart after a line waits for quiet (checking each second, at most `AUDIO.quietTries` 4 s). The early voice load,
 the settled voice and the warm-up stay. `npm test`: 112 files, 842 tests; typecheck and build clean. Not tested on a
 phone.
 

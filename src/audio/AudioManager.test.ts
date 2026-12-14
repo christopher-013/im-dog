@@ -153,7 +153,7 @@ describe('AudioManager (phones)', () => {
     expect(audio.log).not.toMatch(/tap/);
   });
 
-  it('restarts audio stopped with no line being said a moment later; never on a browser whose speech leaves it alone', async () => {
+  it('only restarts after a line (iPhone reports stops late: restarting on each report lost names); never on desktop', async () => {
     const timers: (() => void)[] = [];
     globals.window = { setTimeout: (fn: () => void) => timers.push(fn) };
     const desktop = new AudioManager();
@@ -167,8 +167,9 @@ describe('AudioManager (phones)', () => {
     const ctx = FakeContext.last! as FakeContext & { onstatechange: (() => void) | null };
     ctx.state = 'interrupted';
     ctx.onstatechange?.();
-    expect(timers).toHaveLength(1);
-    timers.shift()!();
+    expect(timers).toHaveLength(0); // nothing of its own: a stop with no line (a call) waits for the next tap
+    expect(audio.restarts).toBe(0);
+    audio.wake();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(ctx.state).toBe('running');
   });
@@ -184,12 +185,6 @@ describe('AudioManager (phones)', () => {
     ctx.state = 'interrupted';
     ctx.onstatechange?.(); // the warm-up line, which isn't a line the music dips for, stops the audio
     expect(timers).toHaveLength(0);
-    // Quiet when the stop came, but a line started before the restart was due: still nothing.
-    speaking = false;
-    ctx.onstatechange?.();
-    speaking = true;
-    timers.shift()!();
-    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(ctx.resumes).toBe(0);
     // The 3 s safety says the line is over while it's still being said: it waits for quiet...
     audio.afterSpeech();

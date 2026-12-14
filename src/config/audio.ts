@@ -75,6 +75,8 @@ export const AUDIO = {
    * without a tap; a moment, so the interruption has ended.
    */
   reviveDelay: 0.3,
+  /** After a line, how many seconds at most to wait for the speech voice to be quiet before restarting the audio. */
+  quietTries: 4,
 } as const;
 
 /** Background music: an original 8-bit island-lounge tune, synthesized in code (src/audio/music.ts). */

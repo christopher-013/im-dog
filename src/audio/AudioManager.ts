@@ -46,6 +46,11 @@ export class AudioManager {
   restarts = 0;
   /** The game's own suspend() calls whose "suspended" hasn't been reported yet (not something stopping the audio). */
   private ownSuspends = 0;
+  /**
+   * Is the speech voice busy (saying, about to say, or warming up)? The audio is never restarted then: restarting it
+   * under a line cut "Choose your dog!" off on iPhone (owner, 2026-12-14). Set by the game (the announcer).
+   */
+  isSpeechBusy: () => boolean = () => false;
   /** The last few things that happened to the audio (the debug panel), newest last. */
   private readonly events: string[] = [];
   private readonly born = Date.now();
@@ -84,7 +89,11 @@ export class AudioManager {
           this.note(ctx.state);
           if (ctx.state === 'running' || ctx.state === 'closed' || this.asleep) return;
           this.stops++;
-          if (!this.voiceDucked) window.setTimeout(() => this.restart('after stop'), AUDIO.reviveDelay * 1000);
+          // Not under a line: the restart after it ends brings the audio back then.
+          if (this.voiceDucked || this.isSpeechBusy()) return;
+          window.setTimeout(() => {
+            if (!this.voiceDucked && !this.isSpeechBusy()) this.restart('after stop');
+          }, AUDIO.reviveDelay * 1000);
         };
         this.updateMusic();
       }
@@ -144,6 +153,18 @@ export class AudioManager {
       .finally(() => {
         this.waking = null;
       });
+  }
+
+  /**
+   * Restart once the speech voice is quiet (the 3 s safety can come while a slow line is still being said), checking
+   * each second; after `tries` checks it restarts anyway (a browser that never says a line ended).
+   */
+  private restartWhenQuiet(tries: number): void {
+    if (tries > 0 && this.isSpeechBusy()) {
+      window.setTimeout(() => this.restartWhenQuiet(tries - 1), 1000);
+      return;
+    }
+    this.restart('line over');
   }
 
   /** The audio's recent history for the debug panel ("12.3 interrupted, 14.1 restart (line over), …"). */
@@ -226,7 +247,7 @@ export class AudioManager {
     this.updateMusic();
     // Never on a tap: a tap on Choose Your Dog also says a name, and restarting the audio as the name starts lost it
     // on iPhone (the owner's audio log, 2026-12-14). Restarts without a tap work there.
-    if (this.stops > 0) this.restart('line over');
+    if (this.stops > 0) this.restartWhenQuiet(AUDIO.quietTries);
   }
 
   /** The audio session the page asked for (the debug panel), where the browser has the API. */

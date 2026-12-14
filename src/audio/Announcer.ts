@@ -59,6 +59,16 @@ export class Announcer {
     }
   }
 
+  /** Saying something, about to (a line waiting after a cut-off), or the browser still busy with a line. */
+  get busy(): boolean {
+    if (this.laterTimer || this.speakingNow) return true;
+    try {
+      return Boolean(this.speech?.speaking || this.speech?.pending);
+    } catch {
+      return false;
+    }
+  }
+
   /** Can it speak at all here? */
   get available(): boolean {
     return this.speech !== null && this.utterance !== null;

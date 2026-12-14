@@ -44,6 +44,26 @@ describe('the Choose Your Dog announcer', () => {
     expect(f.warmUps).toHaveLength(1);
   });
 
+  it('is busy while a line waits after a cut-off, while it is said, and not once it is over', () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeSpeech();
+      const announcer = new Announcer(f.speech, f.make);
+      expect(announcer.busy).toBe(false);
+      announcer.say(ANNOUNCER.choose);
+      expect(announcer.busy).toBe(true); // the browser is saying it
+      announcer.say(ANNOUNCER.dogName('Nori'));
+      f.speech.speaking = false; // cut off; the name waits a moment
+      expect(announcer.busy).toBe(true);
+      vi.advanceTimersByTime(5000);
+      f.said.at(-1)!.onend?.(new Event('end') as SpeechSynthesisEvent);
+      f.speech.speaking = false;
+      expect(announcer.busy).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the default voice for every line if the voices only arrive after the first one', () => {
     const voices: SpeechSynthesisVoice[] = [];
     const f = fakeSpeech(voices);

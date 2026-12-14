@@ -347,6 +347,7 @@ export class Game {
     ui.setDog(this.dog);
     this.announcer.onSpeaking = (speaking) => this.audio.duckForVoice(speaking);
     this.announcer.onLineOver = () => this.audio.afterSpeech();
+    this.audio.isSpeechBusy = () => this.announcer.busy;
     ui.bindDogSelect({
       onStep: (step) => this.stepDog(step),
       onPick: (index) => this.highlightDog(() => this.selection?.select(index) ?? false, true),

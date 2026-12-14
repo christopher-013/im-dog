@@ -52,6 +52,15 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, phone sound round 7 (2026-12-14; owner on `17f7ca0`: a regression, "Choose your dog!" cut off and the
+music with it). The audio log showed `restart (after stop) · suspended` while "Choose your dog!" was being said: the
+silent warm-up line stopped the audio, and since the warm-up isn't a line the music dips for, the game restarted the
+audio 0.3 s later, under "Choose your dog!". Now the audio is never restarted while the speech voice is busy
+(`Announcer.busy`: saying, waiting after a cut-off, or the browser speaking; `AudioManager.isSpeechBusy`), and the
+restart after a line waits for quiet (checking each second, at most `AUDIO.quietTries` 4 s). The early voice load,
+the settled voice and the warm-up stay. `npm test`: 112 files, 842 tests; typecheck and build clean. Not tested on a
+phone.
+
 Claude Code, phone sound round 6 (2026-12-14; owner on `7e4a004`: the first dog picked, Nori, still not said). The
 `?debug` screenshots showed `speaking "Nori!"` (the iPhone reported the line had started) but nothing heard, and no end
 until the 3 s safety. Cause: the announcer picked its voice the first time it spoke, and Safari's voice list is often

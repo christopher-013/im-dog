@@ -173,6 +173,43 @@ describe('AudioManager (phones)', () => {
     expect(ctx.state).toBe('running');
   });
 
+  it("never restarts the audio while the speech voice is busy (a silent warm-up line too): it waits for the line's end", async () => {
+    const timers: (() => void)[] = [];
+    globals.window = { setTimeout: (fn: () => void) => timers.push(fn) };
+    let speaking = true;
+    const audio = new AudioManager();
+    audio.isSpeechBusy = () => speaking;
+    audio.unlock();
+    const ctx = FakeContext.last! as FakeContext & { onstatechange: (() => void) | null };
+    ctx.state = 'interrupted';
+    ctx.onstatechange?.(); // the warm-up line, which isn't a line the music dips for, stops the audio
+    expect(timers).toHaveLength(0);
+    // Quiet when the stop came, but a line started before the restart was due: still nothing.
+    speaking = false;
+    ctx.onstatechange?.();
+    speaking = true;
+    timers.shift()!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.resumes).toBe(0);
+    // The 3 s safety says the line is over while it's still being said: it waits for quiet...
+    audio.afterSpeech();
+    expect(timers).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.resumes).toBe(0);
+    // ...and restarts once the line has ended.
+    speaking = false;
+    timers.shift()!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.resumes).toBe(1);
+    expect(ctx.state).toBe('running');
+    // A voice that never goes quiet: restarted anyway after AUDIO.quietTries seconds.
+    speaking = true;
+    audio.afterSpeech();
+    for (let i = 0; i < AUDIO.quietTries; i++) timers.shift()!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.resumes).toBe(2);
+  });
+
   it('leaves audio silenced on purpose (page hidden) asleep until the next tap', async () => {
     const audio = new AudioManager();
     audio.unlock();

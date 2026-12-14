@@ -52,8 +52,21 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, the music going silent on phones after the dog's name (2026-12-14; owner report after the previous fix
+reached `main`: the name is now heard on the phone, but the music goes mute after it; desktop fine):
+- **Cause (most likely, from the previous change):** `AudioManager.afterSpeech()` switched the iPhone audio session
+  (`auto`, then `playback`) after every spoken line while the music was playing, which can interrupt the page's audio
+  on iOS; a stop not made by a tap stays stopped until the next tap. Speech itself can also interrupt web audio there.
+- **Fix:** the audio session is set once, before the audio starts, and never changed again. `afterSpeech()` now just
+  lifts the duck and calls `revive()`. `revive()` resumes audio stopped by something other than the game (no tap
+  needed: Safari allows it once a gesture has started the audio). It also runs from the context's `statechange`,
+  `AUDIO.reviveDelay` (0.3 s) after the audio stops. It never runs while the page is hidden: `suspend()` keeps the
+  audio asleep until the next tap, as before.
+- `npm test`: 112 files, 833 tests; typecheck and build clean; headless browser without console errors. **Not tested
+  on a phone.** If it still goes mute, `?debug`'s `audio` line shows the context state (`interrupted`/`suspended`).
+
 Claude Code, phone sound (the dog's name not spoken, music fading) and Christmas more often (2026-12-14; owner
-request; committed and pushed to the working branch `claude/milestones-5-9-qagq4b`, **not** to `main` yet):
+request; pushed to `main` at the owner's request):
 - **Phone sound, likely causes (iPhone/WebKit, found by research, not reproduced on a phone):** speaking right after
   `speechSynthesis.cancel()` can silently drop the new line (WebKit bugs 191745, 238189); and iOS speech ducks the
   page's other audio and can leave it ducked after the line (WebKit 278598), which matches "the music slowly fades
@@ -72,7 +85,7 @@ request; committed and pushed to the working branch `claude/milestones-5-9-qagq4
   the music stays up on the owner's phone is unverified.
 
 Claude Code, Christmas snow, the TV movie, prancing reindeer and the dog's place in the sleigh (2026-12-14; owner
-request, D38; committed and pushed to the working branch `claude/milestones-5-9-qagq4b`, **not** to `main` yet):
+request, D38; pushed to `main` at the owner's request):
 - **Snow** (`ChristmasDecor.buildSnow`, `CHRISTMAS_DECOR.snow`): one `Points` cloud over boxes outside the windows
   (west strip before the painted garden, two north strips, the backyard), moved entirely in the vertex shader by a
   time uniform; per-box density (strips 45/m², yard 12/m²). Test: no flake inside `HOME_BOUNDS`.
@@ -2095,8 +2108,8 @@ From Milestone 4, verified in the browser (dev server and a production-build loa
 - **Not yet judged hands-on with a physical mouse and keyboard.**
 
 ## Known Issues
-- **Phone sound (2026-12-14):** the announcer and music fixes for iPhone are unverified on a real phone; if the name
-  still isn't spoken, `?debug`'s `speech` line shows why (an `error` code, or stuck at `queued`).
+- **Phone sound (2026-12-14):** the name is now heard on the owner's phone; the fix for the music going mute after it
+  is unverified on a phone. `?debug` shows the audio state (`audio`) and the announcer's last line (`speech`).
 New in the 2026-10-05 audit:
 - **Touch accessibility is incomplete:** `#touch-controls` stays `aria-hidden="true"` during play, and its actions use pointer handlers without an equivalent assistive-technology click path. Pointer/touch play works; screen-reader activation of these controls was not verified. Address as a focused accessibility task rather than exposing buttons that still cannot be activated.
 - **Feedback privacy notice is not linked from the form.** The notice exists at `/feedback-privacy`, but an earlier owner change removed its form link and acknowledgement. Ask the owner before reversing that decision; it matters because comments become public Issues and optional contact/network details are processed privately.

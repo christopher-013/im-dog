@@ -90,7 +90,7 @@ describe('AudioManager (phones)', () => {
     expect(session.type).toBe('playback');
   });
 
-  it('after the announcer speaks, asks for the playback session again (iPhone speech leaves other audio turned down)', () => {
+  it('never changes the audio session once the audio has started (that silenced the music on iPhone)', () => {
     const audio = new AudioManager();
     audio.unlock();
     const types: string[] = [];
@@ -98,8 +98,44 @@ describe('AudioManager (phones)', () => {
     Object.defineProperty(session, 'type', { get: () => current, set: (v: string) => { current = v; types.push(v); }, configurable: true });
     audio.duckForVoice(true);
     audio.afterSpeech();
-    expect(types).toEqual(['auto', AUDIO.iosSession]);
+    expect(types).toEqual([]);
     expect(audio.session).toBe('playback');
+  });
+
+  it('brings back audio that speech interrupted (iPhone), without a tap: when the line ends, and when it stops', async () => {
+    const timers: (() => void)[] = [];
+    globals.window = { setTimeout: (fn: () => void) => timers.push(fn) };
+    const audio = new AudioManager();
+    audio.unlock();
+    const ctx = FakeContext.last! as FakeContext & { onstatechange: (() => void) | null };
+    // The announcer's line interrupts the audio...
+    ctx.state = 'interrupted';
+    ctx.onstatechange?.();
+    expect(timers).toHaveLength(1);
+    timers.shift()!(); // ...and a moment later it's resumed.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.resumes).toBe(1);
+    expect(ctx.state).toBe('running');
+    // And when a line is over.
+    ctx.state = 'interrupted';
+    audio.afterSpeech();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.resumes).toBe(2);
+    expect(ctx.state).toBe('running');
+  });
+
+  it('leaves audio silenced on purpose (page hidden) asleep until the next tap', async () => {
+    const audio = new AudioManager();
+    audio.unlock();
+    const ctx = FakeContext.last!;
+    audio.suspend();
+    audio.afterSpeech();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.resumes).toBe(0);
+    expect(ctx.state).toBe('suspended');
+    audio.wake();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.state).toBe('running');
   });
 
   it("wakes audio that iOS 'interrupted' (a call, the lock screen), not only 'suspended' audio", async () => {

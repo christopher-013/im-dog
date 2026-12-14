@@ -38,6 +38,8 @@ export class AudioManager {
   private rideTheme = false;
   /** The announcer is talking: the music dips under the voice. */
   private voiceDucked = false;
+  /** Silenced on purpose (page hidden) until the next gesture: never revived behind the player's back. */
+  private asleep = false;
 
   get status(): string {
     if (this.failed) return 'unavailable';
@@ -56,6 +58,11 @@ export class AudioManager {
         this.master.connect(ctx.destination);
         this.noise = whiteNoise(ctx, 1);
         this.ctx = ctx;
+        // iPhone: speech (the announcer) can interrupt web audio, and it doesn't always come back by itself (the
+        // music went silent after a dog's name was called, owner report 2026-12-14). Bring it back once it can.
+        ctx.onstatechange = () => {
+          if (ctx.state !== 'running' && ctx.state !== 'closed') window.setTimeout(() => this.revive(), AUDIO.reviveDelay * 1000);
+        };
         this.updateMusic();
       }
       this.wake();
@@ -70,6 +77,7 @@ export class AudioManager {
    * autoplay rules) or iOS Safari's "interrupted" (a call, Siri, the lock screen). Only a gesture may do that.
    */
   wake(): void {
+    this.asleep = false;
     const ctx = this.ctx;
     if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || this.waking) return;
     this.waking = ctx
@@ -85,7 +93,24 @@ export class AudioManager {
    * (see wake()).
    */
   suspend(): void {
+    this.asleep = true;
     if (this.ctx?.state === 'running') void this.ctx.suspend();
+  }
+
+  /**
+   * Audio stopped by something other than us (iPhone speech, a short interruption) while the game is on screen:
+   * resume it without waiting for a tap. Safari allows this for a page whose audio a gesture already started; where
+   * it doesn't, the next tap wakes it as before.
+   */
+  private revive(): void {
+    const ctx = this.ctx;
+    if (!ctx || this.asleep || this.waking || ctx.state === 'running' || ctx.state === 'closed') return;
+    this.waking = ctx
+      .resume()
+      .catch(() => {})
+      .finally(() => {
+        this.waking = null;
+      });
   }
 
   play(name: SoundName): void {
@@ -149,22 +174,14 @@ export class AudioManager {
   }
 
   /**
-   * A spoken line is over (the announcer's own timer, since phones don't always say). iPhone speech turns the page's
-   * other audio down and can leave it there (WebKit bug 278598): ask again for the `playback` audio session, which
-   * hands the page its full level back, and bring the music back to its level.
+   * A spoken line is over (the announcer's own timer, since phones don't always say): the music back to its level,
+   * and the audio resumed if the speech stopped it (iPhone). The audio session is never changed once the audio has
+   * started: switching it while playing interrupted the audio on iPhone (the music went silent, 2026-12-14).
    */
   afterSpeech(): void {
-    const session = (navigator as AudioSessionNavigator).audioSession;
-    if (session) {
-      try {
-        session.type = 'auto';
-        session.type = AUDIO.iosSession;
-      } catch {
-        // Not allowed here: leave it.
-      }
-    }
     this.voiceDucked = false;
     this.updateMusic();
+    this.revive();
   }
 
   /** The audio session the page asked for (the debug panel), where the browser has the API. */

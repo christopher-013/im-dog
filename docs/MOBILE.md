@@ -102,9 +102,11 @@ touch ────────────┘
     opposite (respect the switch, mix with music).
   - **iPhone speech (2026-12-14, after the owner heard no dog name and the music fading on their phone; unverified
     on a phone):** WebKit can drop a line spoken right after `speechSynthesis.cancel()`, so the announcer cancels
-    only when busy and speaks a moment later (`ANNOUNCER.afterCancel`). iOS speech also ducks the page's audio and
-    can leave it ducked, so after each line the game re-asserts the `playback` session and lifts its own voice duck
-    (`AudioManager.afterSpeech`). `?debug` shows the session and the announcer's last status.
+    only when busy and speaks a moment later (`ANNOUNCER.afterCancel`). The owner then heard the name, but the
+    music went mute after it: re-asserting the audio session after each line (the first try) interrupted the audio.
+    Now the session is set once, before the audio starts, and never changed; audio stopped by anything but the game
+    (iPhone speech) is resumed without a tap (`AudioManager.revive`, from `statechange` and after each line), except
+    while the page is hidden. `?debug` shows the audio state and the announcer's last status.
   - **Phone speakers** play almost nothing below ~400 Hz. Every sound was rendered offline and measured through a
     phone-speaker filter (two 400 Hz high-passes), at its in-game level:
 

@@ -68,6 +68,11 @@ export const AUDIO = {
    * switch and mix with music instead.
    */
   iosSession: 'playback',
+  /**
+   * Seconds after the audio is stopped by something other than the game (iPhone speech) before it's resumed
+   * without a tap; a moment, so the interruption has ended.
+   */
+  reviveDelay: 0.3,
 } as const;
 
 /** Background music: an original 8-bit island-lounge tune, synthesized in code (src/audio/music.ts). */

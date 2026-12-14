@@ -51,6 +51,8 @@ export class AudioManager {
    * under a line cut "Choose your dog!" off on iPhone (owner, 2026-12-14). Set by the game (the announcer).
    */
   isSpeechBusy: () => boolean = () => false;
+  /** A restart still under way (iPhone takes up to a second): a line said meanwhile was lost, so the announcer waits. */
+  private restartInFlight: Promise<void> | null = null;
   /** The last few things that happened to the audio (the debug panel), newest last. */
   private readonly events: string[] = [];
   private readonly born = Date.now();
@@ -144,7 +146,7 @@ export class AudioManager {
       this.ownSuspends++;
       paused = ctx.suspend();
     }
-    this.waking = paused
+    const done = paused
       .then(() => ctx.resume())
       .then(
         () => this.note(`→ ${ctx.state}`),
@@ -152,7 +154,15 @@ export class AudioManager {
       )
       .finally(() => {
         this.waking = null;
+        if (this.restartInFlight === done) this.restartInFlight = null;
       });
+    this.waking = done;
+    this.restartInFlight = done;
+  }
+
+  /** The restart under way, if any (the announcer holds a line until it's done). */
+  get restarting(): Promise<void> | null {
+    return this.restartInFlight;
   }
 
   /**

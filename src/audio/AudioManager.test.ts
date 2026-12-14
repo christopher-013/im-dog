@@ -210,6 +210,21 @@ describe('AudioManager (phones)', () => {
     expect(ctx.resumes).toBe(2);
   });
 
+  it('says when a restart is under way (the announcer holds lines for it), and when it is done', async () => {
+    const audio = new AudioManager();
+    audio.unlock();
+    const ctx = FakeContext.last! as FakeContext & { onstatechange: (() => void) | null };
+    ctx.state = 'interrupted';
+    ctx.onstatechange?.();
+    expect(audio.restarting).toBeNull();
+    audio.afterSpeech();
+    const pending = audio.restarting;
+    expect(pending).not.toBeNull();
+    await pending;
+    expect(audio.restarting).toBeNull();
+    expect(ctx.state).toBe('running');
+  });
+
   it('leaves audio silenced on purpose (page hidden) asleep until the next tap', async () => {
     const audio = new AudioManager();
     audio.unlock();

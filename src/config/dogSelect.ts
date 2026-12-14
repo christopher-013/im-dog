@@ -64,6 +64,8 @@ export const ANNOUNCER = {
    * reports, a line spoken straight after a cancel (WebKit bugs 191745, 238189).
    */
   afterCancel: 0.3,
+  /** After the game's audio has finished restarting (iPhone), wait this long (s) before saying a line held for it. */
+  afterRestart: 0.15,
   /**
    * A line that hasn't started this long (s) after it was spoken, with nothing being said, was dropped (iPhone, the
    * first dog's name tapped during "Choose your dog!", owner 2026-12-14): it's said once more.

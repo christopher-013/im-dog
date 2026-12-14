@@ -64,6 +64,27 @@ describe('the Choose Your Dog announcer', () => {
     }
   });
 
+  it("holds a name while the game's audio is restarting, says it once that's done, and a newer pick replaces it", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeSpeech();
+      const announcer = new Announcer(f.speech, f.make);
+      let finish: () => void = () => {};
+      let restart: Promise<void> | null = new Promise<void>((resolve) => (finish = resolve));
+      announcer.holdFor = () => restart;
+      announcer.say(ANNOUNCER.dogName('Duggie')); // tapped while the audio is still restarting
+      expect(f.said).toHaveLength(0);
+      expect(announcer.busy).toBe(true); // so no other restart starts under it
+      announcer.say(ANNOUNCER.dogName('Nori')); // a quicker second pick: only the latest is said
+      restart = null;
+      finish();
+      await vi.advanceTimersByTimeAsync(ANNOUNCER.afterRestart * 1000 + 10);
+      expect(f.said.map((u) => u.text)).toEqual(['Nori!']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the default voice for every line if the voices only arrive after the first one', () => {
     const voices: SpeechSynthesisVoice[] = [];
     const f = fakeSpeech(voices);

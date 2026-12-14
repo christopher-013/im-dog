@@ -59,9 +59,16 @@ export class Announcer {
     }
   }
 
-  /** Saying something, about to (a line waiting after a cut-off), or the browser still busy with a line. */
+  /**
+   * Something to wait for before speaking (the game's audio restarting: a line said meanwhile was lost on iPhone, the
+   * owner's audio log, 2026-12-14). Set by the game.
+   */
+  holdFor: () => Promise<void> | null = () => null;
+  private holding = false;
+
+  /** Saying something, about to (a line waiting after a cut-off or a restart), or the browser still busy with a line. */
   get busy(): boolean {
-    if (this.laterTimer || this.speakingNow) return true;
+    if (this.laterTimer || this.speakingNow || this.holding) return true;
     try {
       return Boolean(this.speech?.speaking || this.speech?.pending);
     } catch {
@@ -85,6 +92,7 @@ export class Announcer {
     try {
       if (this.laterTimer) clearTimeout(this.laterTimer);
       this.laterTimer = null;
+      this.holding = false;
       const busy = Boolean(speech.speaking || speech.pending);
       // The line cut off is no longer current, so its own "ended" (fired by the cancel) is ignored: it used to
       // restart the game's audio in the middle of this new line, losing the name on iPhone (owner, 2026-12-14).
@@ -148,7 +156,16 @@ export class Announcer {
         }, ANNOUNCER.retryAfter * 1000);
       };
       this.status = `queued "${text}"`;
-      if (busy) this.laterTimer = setTimeout(go, ANNOUNCER.afterCancel * 1000);
+      const hold = this.holdFor();
+      if (hold) {
+        // Said once the audio's restart is done (plus the wait after a cut-off, if one was cut off).
+        this.holding = true;
+        void hold.then(() => {
+          if (this.current !== line) return;
+          this.holding = false;
+          this.laterTimer = setTimeout(go, (busy ? ANNOUNCER.afterCancel : ANNOUNCER.afterRestart) * 1000);
+        });
+      } else if (busy) this.laterTimer = setTimeout(go, ANNOUNCER.afterCancel * 1000);
       else go();
       this.lineOverIn(ANNOUNCER.longestLine, line);
       return true;
@@ -159,6 +176,7 @@ export class Announcer {
 
   stop(): void {
     this.current = null;
+    this.holding = false;
     if (this.laterTimer) clearTimeout(this.laterTimer);
     this.laterTimer = null;
     this.setSpeaking(false);

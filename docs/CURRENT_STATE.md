@@ -52,6 +52,14 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, phone sound round 8 (2026-12-14; owner on `197374c`: mostly works, but a dog picked too soon after
+"Choose your dog!" isn't named). The log of the failed pick: `→ running · 6.9 restart (after stop)` with
+`speaking "Duggie!"`: the tap came while the audio was still restarting (iPhone takes up to a second, e.g. 12.0 restart
+→ 13.0 running), and the name started then was lost. Now the announcer holds a line while a restart is under way
+(`Announcer.holdFor` ← `AudioManager.restarting`) and says it `ANNOUNCER.afterRestart` (0.15 s) after; it counts as
+busy meanwhile, so no other restart starts, and a quicker second pick replaces it. `npm test`: 112 files, 844 tests;
+typecheck and build clean. Not tested on a phone.
+
 Claude Code, phone sound round 7 (2026-12-14; owner on `17f7ca0`: a regression, "Choose your dog!" cut off and the
 music with it). The audio log showed `restart (after stop) · suspended` while "Choose your dog!" was being said: the
 silent warm-up line stopped the audio, and since the warm-up isn't a line the music dips for, the game restarted the

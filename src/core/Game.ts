@@ -348,6 +348,7 @@ export class Game {
     this.announcer.onSpeaking = (speaking) => this.audio.duckForVoice(speaking);
     this.announcer.onLineOver = () => this.audio.afterSpeech();
     this.audio.isSpeechBusy = () => this.announcer.busy;
+    this.announcer.holdFor = () => this.audio.restarting;
     ui.bindDogSelect({
       onStep: (step) => this.stepDog(step),
       onPick: (index) => this.highlightDog(() => this.selection?.select(index) ?? false, true),

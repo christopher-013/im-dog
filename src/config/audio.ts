@@ -68,6 +68,8 @@ export const AUDIO = {
    * switch and mix with music instead.
    */
   iosSession: 'playback',
+  /** The audio session types a phone test may ask for (`?session=…`, see AudioManager.sessionOverride). */
+  sessionTypes: ['auto', 'playback', 'ambient', 'transient', 'transient-solo'] as readonly string[],
   /**
    * Seconds after the audio is stopped by something other than the game (iPhone speech) before it's resumed
    * without a tap; a moment, so the interruption has ended.

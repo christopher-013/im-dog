@@ -54,13 +54,16 @@ export class Announcer {
    * something's actually being said, and then speaks a moment later (`ANNOUNCER.afterCancel`): iPhone Safari drops a
    * line spoken straight after a cancel. Otherwise it speaks at once (inside the tap, as phones want).
    */
-  say(text: string): boolean {
+  say(text: string, retry = true): boolean {
     const speech = this.speech;
     if (!speech || !this.utterance) return false;
     try {
       if (this.laterTimer) clearTimeout(this.laterTimer);
       this.laterTimer = null;
       const busy = Boolean(speech.speaking || speech.pending);
+      // The line cut off is no longer current, so its own "ended" (fired by the cancel) is ignored: it used to
+      // restart the game's audio in the middle of this new line, losing the name on iPhone (owner, 2026-12-14).
+      this.current = null;
       if (busy) speech.cancel();
       const line = this.utterance(text);
       line.pitch = ANNOUNCER.pitch;
@@ -83,24 +86,36 @@ export class Announcer {
         if (this.current !== line) return;
         this.status = `done "${text}"`;
         this.setSpeaking(false);
-        this.lineOverIn(ANNOUNCER.afterLine);
+        this.lineOverIn(ANNOUNCER.afterLine, line);
       };
       line.onerror = (e) => {
         if (this.current !== line) return;
         this.status = `error "${text}": ${(e as SpeechSynthesisErrorEvent | undefined)?.error ?? 'unknown'}`;
         this.setSpeaking(false);
-        this.lineOverIn(ANNOUNCER.afterLine);
+        this.lineOverIn(ANNOUNCER.afterLine, line);
+      };
+      let started = false;
+      const onstart = line.onstart;
+      line.onstart = (e) => {
+        started = true;
+        onstart?.call(line, e);
       };
       const go = () => {
         this.laterTimer = null;
         if (this.current !== line) return;
         speech.speak(line);
         speech.resume?.();
+        if (!retry) return;
+        this.laterTimer = setTimeout(() => {
+          this.laterTimer = null;
+          // Dropped (never started, and nothing's being said): once more, as a fresh line.
+          if (this.current === line && !started && !speech.speaking) this.say(text, false);
+        }, ANNOUNCER.retryAfter * 1000);
       };
       this.status = `queued "${text}"`;
       if (busy) this.laterTimer = setTimeout(go, ANNOUNCER.afterCancel * 1000);
       else go();
-      this.lineOverIn(ANNOUNCER.longestLine);
+      this.lineOverIn(ANNOUNCER.longestLine, line);
       return true;
     } catch {
       return false;
@@ -112,6 +127,7 @@ export class Announcer {
     if (this.laterTimer) clearTimeout(this.laterTimer);
     this.laterTimer = null;
     this.setSpeaking(false);
+    this.lineOverIn(ANNOUNCER.afterLine, null);
     try {
       this.speech?.cancel();
     } catch {
@@ -119,12 +135,15 @@ export class Announcer {
     }
   }
 
-  /** onLineOver in `seconds` (once: a later call replaces an earlier one). */
-  private lineOverIn(seconds: number): void {
+  /**
+   * onLineOver in `seconds`, if `line` is still the current one then (a newer line reports its own end, so the game's
+   * audio is never restarted while a line is being said). A later call replaces an earlier one.
+   */
+  private lineOverIn(seconds: number, line: SpeechSynthesisUtterance | null): void {
     if (this.overTimer) clearTimeout(this.overTimer);
     this.overTimer = setTimeout(() => {
       this.overTimer = null;
-      this.onLineOver?.();
+      if (this.current === line) this.onLineOver?.();
     }, seconds * 1000);
   }
 

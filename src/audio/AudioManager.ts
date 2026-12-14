@@ -44,22 +44,31 @@ export class AudioManager {
   stops = 0;
   /** How often the audio was restarted after that (the debug panel). */
   restarts = 0;
-  /** The audio was stopped from outside since the last restart from a tap: the next tap restarts it too. */
+  /** The audio was stopped from outside since its last restart: the next tap restarts it. */
   private restartDue = false;
-  /** The game's own suspend() inside a restart (not something stopping the audio). */
-  private restarting = false;
+  /** The game's own suspend() calls whose "suspended" hasn't been reported yet (not something stopping the audio). */
+  private ownSuspends = 0;
+  /** The last few things that happened to the audio (the debug panel), newest last. */
+  private readonly events: string[] = [];
+  private readonly born = Date.now();
 
   get status(): string {
     if (this.failed) return 'unavailable';
     return this.ctx ? this.ctx.state : 'locked (waiting for PLAY)';
   }
 
+  /**
+   * The iPhone audio session to ask for instead of AUDIO.iosSession: a phone test only (`?session=ambient`), never
+   * stored. 'ambient' mixes with the announcer's speech but follows the silent switch.
+   */
+  sessionOverride: string | null = null;
+
   /** Call from a click handler (PLAY, RESUME): creates the audio if needed and wakes it. */
   unlock(): void {
     if (this.failed) return;
     try {
       if (!this.ctx) {
-        preferAudibleSession();
+        preferAudibleSession(this.sessionOverride);
         const ctx = new AudioContext();
         this.master = ctx.createGain();
         this.master.gain.value = AUDIO.master;
@@ -70,10 +79,15 @@ export class AudioManager {
         // reads "running" but stays silent (the owner's debug screenshots, 2026-12-14). So it's restarted once the
         // line is over (afterSpeech), or a moment after an interruption with no line being said.
         ctx.onstatechange = () => {
-          if (ctx.state === 'running' || ctx.state === 'closed' || this.asleep || this.restarting) return;
+          if (ctx.state === 'suspended' && this.ownSuspends > 0) {
+            this.ownSuspends--;
+            return;
+          }
+          this.note(ctx.state);
+          if (ctx.state === 'running' || ctx.state === 'closed' || this.asleep) return;
           this.stops++;
           this.restartDue = true;
-          if (!this.voiceDucked) window.setTimeout(() => this.restart(), AUDIO.reviveDelay * 1000);
+          if (!this.voiceDucked) window.setTimeout(() => this.restart('after stop'), AUDIO.reviveDelay * 1000);
         };
         this.updateMusic();
       }
@@ -94,7 +108,7 @@ export class AudioManager {
     if (ctx && this.restartDue && !this.voiceDucked) {
       // Stopped from outside since the last tap (iPhone speech): a restart inside a gesture surely brings it back.
       this.restartDue = false;
-      this.restart();
+      this.restart('tap');
       return;
     }
     if (!ctx || ctx.state === 'running' || ctx.state === 'closed' || this.waking) return;
@@ -120,19 +134,35 @@ export class AudioManager {
    * even if it already reads "running", since that's what has the phone play the page's sound again. Safari allows
    * this without a tap once a gesture has started the audio; where it doesn't, the next tap wakes it as before.
    */
-  private restart(): void {
+  private restart(why: string): void {
     const ctx = this.ctx;
     if (!ctx || this.asleep || this.waking || ctx.state === 'closed') return;
     this.restarts++;
-    this.restarting = true;
-    const paused = ctx.state === 'running' ? ctx.suspend() : Promise.resolve();
+    this.note(`restart (${why})`);
+    let paused = Promise.resolve();
+    if (ctx.state === 'running') {
+      this.ownSuspends++;
+      paused = ctx.suspend();
+    }
     this.waking = paused
       .then(() => ctx.resume())
-      .catch(() => {})
+      .then(
+        () => this.note(`→ ${ctx.state}`),
+        () => this.note('→ refused'),
+      )
       .finally(() => {
         this.waking = null;
-        this.restarting = false;
       });
+  }
+
+  /** The audio's recent history for the debug panel ("12.3 interrupted, 14.1 restart (line over), …"). */
+  get log(): string {
+    return this.events.join(' · ') || '—';
+  }
+
+  private note(event: string): void {
+    this.events.push(`${((Date.now() - this.born) / 1000).toFixed(1)} ${event}`);
+    if (this.events.length > 4) this.events.shift();
   }
 
   play(name: SoundName): void {
@@ -204,8 +234,10 @@ export class AudioManager {
     this.voiceDucked = false;
     this.updateMusic();
     if (this.stops > 0) {
+      // And once more by the next tap (a restart inside a gesture surely plays): which of the two brings the sound
+      // back on iPhone isn't known yet, see the debug panel's audio log.
       this.restartDue = true;
-      this.restart();
+      this.restart('line over');
     }
   }
 
@@ -251,11 +283,11 @@ export class AudioManager {
  * iPhones mute web audio with the ringer (silent) switch unless the page asks for "playback", as video does.
  * Set before the audio starts; ignored where the browser has no Audio Session API. See AUDIO.iosSession.
  */
-function preferAudibleSession(): void {
+function preferAudibleSession(override: string | null = null): void {
   const session = (navigator as AudioSessionNavigator).audioSession;
   if (!session) return;
   try {
-    session.type = AUDIO.iosSession;
+    session.type = override && AUDIO.sessionTypes.includes(override) ? override : AUDIO.iosSession;
   } catch {
     // An unknown type: leave the browser's default.
   }

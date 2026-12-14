@@ -90,6 +90,18 @@ describe('AudioManager (phones)', () => {
     expect(session.type).toBe('playback');
   });
 
+  it('takes another session type for a phone test (?session=ambient), and ignores a made-up one', () => {
+    const audio = new AudioManager();
+    audio.sessionOverride = 'ambient';
+    audio.unlock();
+    expect(session.type).toBe('ambient');
+    session.type = 'auto';
+    const other = new AudioManager();
+    other.sessionOverride = 'loud';
+    other.unlock();
+    expect(session.type).toBe('playback');
+  });
+
   it('never changes the audio session once the audio has started (that silenced the music on iPhone)', () => {
     const audio = new AudioManager();
     audio.unlock();
@@ -139,6 +151,7 @@ describe('AudioManager (phones)', () => {
     await settle();
     expect(ctx.resumes).toBe(4);
     expect(audio.restarts).toBe(4);
+    expect(audio.log).toMatch(/restart \(tap\)/);
   });
 
   it('restarts audio stopped with no line being said a moment later; never on a browser whose speech leaves it alone', async () => {

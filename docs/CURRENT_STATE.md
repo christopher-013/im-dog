@@ -52,6 +52,24 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, phone sound round 4 (2026-12-14; owner on `7b67729`: names spoken and music playing, but the first name
+picked, Nori, wasn't said, and no music before the game starts):
+- **First name lost:** picked while the slow "Choose your dog!" was still being said, so that line was cut off and the
+  name spoken 0.15 s later, which iPhone can drop. Now `ANNOUNCER.afterCancel` 0.3 s, and a line that hasn't started
+  `ANNOUNCER.retryAfter` (0.7 s) after being spoken, with nothing being said, is said once more (never twice). A cut-off
+  line's end is ignored, and "line over" only fires for the line still current (never restarting the audio under a
+  newer line).
+- **Debug:** `?debug` gains `audio log` (the last four audio events, seconds since the audio started: `interrupted`,
+  `restart (line over|tap|after stop)`, `→ running`/`→ refused`). `?session=ambient` (or `auto`, `transient`, …) tries
+  another iPhone audio session for a phone test, never stored: `ambient` should mix with the speech instead of being
+  interrupted by it, but follows the silent switch. Both restarts (after a line and on the next tap) stay: which one
+  brings the sound back on iPhone isn't known yet.
+- **Music before the game starts:** not changed. Nothing plays before PLAY on any device (browsers allow sound only
+  after a tap). On Choose Your Dog, iPhone speech interrupts the fight theme each time a name is said; it comes back
+  after each line (if the restart works there, see the log).
+- `npm test`: 112 files, 838 tests; typecheck and build clean; headless browser without console errors. Not tested on
+  a phone.
+
 Claude Code, the fight music still stopping after a dog's name on the owner's phone (2026-12-14; from the owner's
 `?debug` screenshots on `d69ac0d`):
 - **What the screenshots showed:** while "Choose your dog!" was being said the audio read `interrupted` (`stopped 1×`);

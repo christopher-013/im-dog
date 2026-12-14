@@ -63,7 +63,12 @@ export const ANNOUNCER = {
    * After cutting a line off (cancel), wait this long (s) before the next: iPhone Safari silently drops, or never
    * reports, a line spoken straight after a cancel (WebKit bugs 191745, 238189).
    */
-  afterCancel: 0.15,
+  afterCancel: 0.3,
+  /**
+   * A line that hasn't started this long (s) after it was spoken, with nothing being said, was dropped (iPhone, the
+   * first dog's name tapped during "Choose your dog!", owner 2026-12-14): it's said once more.
+   */
+  retryAfter: 0.7,
   /** Seconds after a line ends before the game's audio is restarted (iPhone speech stops it; AudioManager.afterSpeech). */
   afterLine: 0.25,
   pitch: 0.3,

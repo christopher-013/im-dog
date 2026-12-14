@@ -61,6 +61,55 @@ describe('the Choose Your Dog announcer', () => {
     }
   });
 
+  it("ignores the end of a line it cut off: no 'line over' while the next line (a dog's name) is being said", () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeSpeech();
+      // Like iPhone Safari: cancelling a line reports its end straight away.
+      const cancel = f.speech.cancel;
+      f.speech.cancel = () => { cancel(); f.said.at(-1)?.onend?.(new Event('end') as SpeechSynthesisEvent); };
+      const announcer = new Announcer(f.speech, f.make);
+      let over = 0;
+      announcer.onLineOver = () => over++;
+      announcer.say('Choose your dog!');
+      announcer.say('Nori!'); // tapped while the first line is still being said
+      vi.advanceTimersByTime(ANNOUNCER.afterCancel * 1000 + 10);
+      expect(f.said.map((u) => u.text)).toEqual(['Choose your dog!', 'Nori!']);
+      vi.advanceTimersByTime(ANNOUNCER.afterLine * 1000 + 10);
+      expect(over).toBe(0); // the game's audio isn't restarted under "Nori!"
+      f.said[1]!.onend?.(new Event('end') as SpeechSynthesisEvent);
+      vi.advanceTimersByTime(ANNOUNCER.afterLine * 1000 + 10);
+      expect(over).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says a dropped line once more (iPhone drops a line said just after cutting one off), but only once', () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeSpeech();
+      const announcer = new Announcer(f.speech, f.make);
+      announcer.say('Choose your dog!');
+      // The phone drops what's said next: nothing starts, nothing is being said.
+      f.speech.speak = (u: SpeechSynthesisUtterance) => { f.said.push(u); f.speech.speaking = false; };
+      announcer.say('Nori!');
+      vi.advanceTimersByTime(ANNOUNCER.afterCancel * 1000 + 10);
+      expect(f.said.map((u) => u.text)).toEqual(['Choose your dog!', 'Nori!']);
+      vi.advanceTimersByTime(ANNOUNCER.retryAfter * 1000);
+      expect(f.said.map((u) => u.text)).toEqual(['Choose your dog!', 'Nori!', 'Nori!']);
+      vi.advanceTimersByTime(5000);
+      expect(f.said).toHaveLength(3); // not again
+      // A line that starts isn't repeated.
+      f.speech.speak = (u: SpeechSynthesisUtterance) => { f.said.push(u); u.onstart?.(new Event('start') as SpeechSynthesisEvent); };
+      announcer.say('Mokey!');
+      vi.advanceTimersByTime(5000);
+      expect(f.said.filter((u) => u.text === 'Mokey!')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('says a line is over a moment after the browser says it ended (once, not again at the safety timeout)', () => {
     vi.useFakeTimers();
     try {

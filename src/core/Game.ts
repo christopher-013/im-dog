@@ -302,6 +302,7 @@ export class Game {
     private readonly ui: UIManager,
   ) {
     const params = new URLSearchParams(location.search);
+    this.audio.sessionOverride = params.get('session');
     this.quality = pickQuality({
       forced: params.get('quality'),
       touchPrimary: matchMedia('(pointer: coarse)').matches && (navigator.maxTouchPoints ?? 0) > 0,
@@ -1878,6 +1879,7 @@ export class Game {
       'fixed step': `${(this.fixedStep.step * 1000).toFixed(2)} ms`,
       audio: `${this.audio.status}${this.audio.musicPlaying ? ` · music: ${this.audio.musicPlaying}` : ''}`,
       session: `${this.audio.session} · stopped ${this.audio.stops}× · restarted ${this.audio.restarts}×`,
+      'audio log': this.audio.log,
       speech: this.announcer.available ? this.announcer.status : 'unavailable',
       barks: this.barkTimer.count,
     }));

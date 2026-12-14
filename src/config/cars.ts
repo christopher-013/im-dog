@@ -5,6 +5,11 @@ export type CarId = (typeof CAR_IDS)[number];
 export const EVERYDAY_CARS = ['family', 'delorean', 'kitt'] as const satisfies readonly CarId[];
 /** At Christmas (D38): Santa's sleigh takes its turn too. */
 export const CHRISTMAS_CARS = [...EVERYDAY_CARS, 'sleigh'] as const satisfies readonly CarId[];
+/**
+ * At Christmas the sleigh is half the rides (owner, 2026-12-14): rides go in shuffled pairs, one the sleigh and one
+ * the next of the everyday cars' own rotation, saved under `sleighKey`.
+ */
+export const CHRISTMAS_RIDES = { sleighKey: 'imdog.sleighTurn' } as const;
 export const CARS = {
   storageKey: 'imdog.cars',
   family: { plate: 'OUTXTIME' },

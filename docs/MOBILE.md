@@ -100,6 +100,11 @@ touch ────────────┘
     for the `playback` audio session (Safari's Audio Session API, feature-detected; `AUDIO.iosSession`), so it's
     heard like a video even on silent. That also pauses other apps' music while it plays. `ambient` would do the
     opposite (respect the switch, mix with music).
+  - **iPhone speech (2026-12-14, after the owner heard no dog name and the music fading on their phone; unverified
+    on a phone):** WebKit can drop a line spoken right after `speechSynthesis.cancel()`, so the announcer cancels
+    only when busy and speaks a moment later (`ANNOUNCER.afterCancel`). iOS speech also ducks the page's audio and
+    can leave it ducked, so after each line the game re-asserts the `playback` session and lifts its own voice duck
+    (`AudioManager.afterSpeech`). `?debug` shows the session and the announcer's last status.
   - **Phone speakers** play almost nothing below ~400 Hz. Every sound was rendered offline and measured through a
     phone-speaker filter (two 400 Hz high-passes), at its in-game level:
 

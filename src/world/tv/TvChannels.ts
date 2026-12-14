@@ -184,8 +184,9 @@ export class TvChannels {
    * otherwise two TVs swap. Either way they're all still on different shows.
    */
   /**
-   * Christmas on or off (D38): its movie goes on the air (one TV switches straight over to it, so it's easy to find),
-   * or comes off it (a TV showing it changes to a regular show).
+   * Christmas on or off (D38): its movie goes on the air (one TV switches straight over to it, so it's easy to find,
+   * and from then on it's always on one of the TVs, moving between them), or comes off it (a TV showing it changes to
+   * a regular show).
    */
   setChristmas(on: boolean): void {
     if (on === this.christmas) return;
@@ -214,8 +215,10 @@ export class TvChannels {
     const offAir = this.airing().filter((i) => !this.screens.some((s) => s.show === i));
     if (offAir.length > 0 && (this.screens.length < 2 || this.random() < 0.5)) {
       const screen = this.screens[Math.floor(this.random() * this.screens.length)]!;
+      const was = screen.show;
       screen.show = offAir[Math.floor(this.random() * offAir.length)]!;
       this.flick(screen);
+      this.keepHolidayOn(screen, was);
       return;
     }
     if (this.screens.length < 2) return;
@@ -226,6 +229,19 @@ export class TvChannels {
     [first.show, second.show] = [second.show, first.show];
     this.flick(first);
     this.flick(second);
+  }
+
+  /**
+   * At Christmas its movie never leaves the air (owner, 2026-12-14: "appear more frequently"): changed off one TV,
+   * it moves over to another, so there's always one TV showing it.
+   */
+  private keepHolidayOn(changed: Screen, was: number): void {
+    if (!this.christmas || was < this.shows.length || this.screens.some((s) => s.show >= this.shows.length)) return;
+    const others = this.screens.filter((s) => s !== changed);
+    if (others.length === 0) return;
+    const screen = others[Math.floor(this.random() * others.length)]!;
+    screen.show = was;
+    this.flick(screen);
   }
 
   /** Back to the regular shows, each TV to the one it was on. */

@@ -345,6 +345,7 @@ export class Game {
 
     ui.setDog(this.dog);
     this.announcer.onSpeaking = (speaking) => this.audio.duckForVoice(speaking);
+    this.announcer.onLineOver = () => this.audio.afterSpeech();
     ui.bindDogSelect({
       onStep: (step) => this.stepDog(step),
       onPick: (index) => this.highlightDog(() => this.selection?.select(index) ?? false, true),
@@ -1875,7 +1876,8 @@ export class Game {
       state: this.state,
       'pointer lock': this.input.pointerLockSupported ? (this.input.isPointerLocked ? 'locked' : 'free') : 'unsupported',
       'fixed step': `${(this.fixedStep.step * 1000).toFixed(2)} ms`,
-      audio: `${this.audio.status}${this.audio.musicPlaying ? ` · music: ${this.audio.musicPlaying}` : ''}`,
+      audio: `${this.audio.status}${this.audio.musicPlaying ? ` · music: ${this.audio.musicPlaying}` : ''} · session: ${this.audio.session}`,
+      speech: this.announcer.available ? this.announcer.status : 'unavailable',
       barks: this.barkTimer.count,
     }));
     this.debug.addSection('Moke', (): DebugValues => {

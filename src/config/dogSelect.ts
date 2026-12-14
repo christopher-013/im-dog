@@ -59,6 +59,11 @@ export const ANNOUNCER = {
   dogName: (name: string) => `${name}!`,
   /** No line runs longer than this (s): if the browser never says one ended, the music comes back up anyway. */
   longestLine: 3,
+  /**
+   * After cutting a line off (cancel), wait this long (s) before the next: iPhone Safari silently drops, or never
+   * reports, a line spoken straight after a cancel (WebKit bugs 191745, 238189).
+   */
+  afterCancel: 0.15,
   pitch: 0.3,
   rate: 0.78,
   volume: 1,

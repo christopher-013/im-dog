@@ -52,6 +52,25 @@ a code review of Codex's commits with fixes, and hosting on GitHub Pages. What's
 carries into Phase 2.
 
 ## Last Developer
+Claude Code, phone sound (the dog's name not spoken, music fading) and Christmas more often (2026-12-14; owner
+request; committed and pushed to the working branch `claude/milestones-5-9-qagq4b`, **not** to `main` yet):
+- **Phone sound, likely causes (iPhone/WebKit, found by research, not reproduced on a phone):** speaking right after
+  `speechSynthesis.cancel()` can silently drop the new line (WebKit bugs 191745, 238189); and iOS speech ducks the
+  page's other audio and can leave it ducked after the line (WebKit 278598), which matches "the music slowly fades
+  out". Desktop browsers don't do either.
+- **Fixes:** `Announcer.say` cancels only when something is speaking or queued, and then speaks the new line
+  `ANNOUNCER.afterCancel` (0.15 s) later (only the latest line is kept); `resume()` after `speak()`; local voices
+  preferred over network ones; after each line (`onLineOver`, at most `longestLine` 3 s) `AudioManager.afterSpeech()`
+  re-asserts the `playback` audio session (`auto` then `playback`) and lifts the voice duck. `?debug` now shows the
+  audio session and the announcer's last status (`queued`/`speaking`/`done`/`error "…": code`), so the owner can see on
+  the phone whether the line was spoken.
+- **Christmas more often:** the sleigh is half the Christmas rides (`pickChristmasRide`: shuffled pairs, one sleigh,
+  one everyday car from their own rotation, saved as `imdog.sleighTurn`); the movie is always on one TV through the
+  season (`TvChannels.keepHolidayOn`: changed off one TV, it moves to another).
+- `npm test`: 112 files, 831 tests; typecheck and build clean. Headless browser: no console errors, the debug speech
+  line works (no voices there, so `synthesis-failed`). **Not tested on a phone**: whether the name is now spoken and
+  the music stays up on the owner's phone is unverified.
+
 Claude Code, Christmas snow, the TV movie, prancing reindeer and the dog's place in the sleigh (2026-12-14; owner
 request, D38; committed and pushed to the working branch `claude/milestones-5-9-qagq4b`, **not** to `main` yet):
 - **Snow** (`ChristmasDecor.buildSnow`, `CHRISTMAS_DECOR.snow`): one `Points` cloud over boxes outside the windows
@@ -2076,6 +2095,8 @@ From Milestone 4, verified in the browser (dev server and a production-build loa
 - **Not yet judged hands-on with a physical mouse and keyboard.**
 
 ## Known Issues
+- **Phone sound (2026-12-14):** the announcer and music fixes for iPhone are unverified on a real phone; if the name
+  still isn't spoken, `?debug`'s `speech` line shows why (an `error` code, or stuck at `queued`).
 New in the 2026-10-05 audit:
 - **Touch accessibility is incomplete:** `#touch-controls` stays `aria-hidden="true"` during play, and its actions use pointer handlers without an equivalent assistive-technology click path. Pointer/touch play works; screen-reader activation of these controls was not verified. Address as a focused accessibility task rather than exposing buttons that still cannot be activated.
 - **Feedback privacy notice is not linked from the form.** The notice exists at `/feedback-privacy`, but an earlier owner change removed its form link and acknowledgement. Ask the owner before reversing that decision; it matters because comments become public Issues and optional contact/network details are processed privately.

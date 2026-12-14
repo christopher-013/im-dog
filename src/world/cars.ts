@@ -1,4 +1,4 @@
-import { CAR_IDS, CARS, CHRISTMAS_CARS, EVERYDAY_CARS, type CarId } from '../config/cars';
+import { CAR_IDS, CARS, CHRISTMAS_RIDES, EVERYDAY_CARS, type CarId } from '../config/cars';
 import { DeLoreanCar } from './DeLoreanCar';
 import { FamilyCar } from './FamilyCar';
 import { KittCar } from './KittCar';
@@ -38,7 +38,24 @@ export function pickCar(storage: CarStorage, random: () => number = Math.random,
 }
 
 /**
- * The next ride's car (`christmas`: the sleigh takes its turn too). A local visual-test override does not consume a
+ * At Christmas: the sleigh every other ride on average, evenly (owner, 2026-12-14: "make the sleigh the ride for 50%
+ * of the time"). Rides go in shuffled pairs, one the sleigh and one an everyday car (from their own rotation, so the
+ * three still take even turns between them).
+ */
+export function pickChristmasRide(storage: CarStorage, random: () => number = Math.random): CarId {
+  let pair: ('sleigh' | 'car')[] = [];
+  try {
+    const saved: unknown = JSON.parse(storage?.getItem(CHRISTMAS_RIDES.sleighKey) ?? 'null');
+    if (Array.isArray(saved) && saved.length === 1 && (saved[0] === 'sleigh' || saved[0] === 'car')) pair = saved;
+  } catch { /* Start a fresh pair. */ }
+  if (!pair.length) pair = random() < 0.5 ? ['sleigh', 'car'] : ['car', 'sleigh'];
+  const next = pair.shift()!;
+  try { storage?.setItem(CHRISTMAS_RIDES.sleighKey, JSON.stringify(pair)); } catch { /* A fair coin still works. */ }
+  return next === 'sleigh' ? 'sleigh' : pickCar(storage, random, EVERYDAY_CARS);
+}
+
+/**
+ * The next ride's car (`christmas`: the sleigh half the time). A local visual-test override does not consume a
  * saved turn. No identity or network data is stored.
  */
 export function nextRideCar(christmas = false): CarId {
@@ -48,7 +65,7 @@ export function nextRideCar(christmas = false): CarId {
   }
   let storage: CarStorage = null;
   try { storage = typeof localStorage === 'undefined' ? null : localStorage; } catch { /* Private browsing. */ }
-  return pickCar(storage, Math.random, christmas ? CHRISTMAS_CARS : EVERYDAY_CARS);
+  return christmas ? pickChristmasRide(storage) : pickCar(storage);
 }
 
 export function createCar(id: CarId): RideCar {

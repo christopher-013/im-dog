@@ -164,6 +164,10 @@ console, on the family-room mantel and on the patio; paper bats strung over the 
 timings: `config/halloween.ts`.
 
 ### Going for a ride (`RideOffer.ts`, `ride/`; Phase 6, D33)
+Owner request, 2026-12-14 (Christmas more often, D38): at Christmas the sleigh is half the rides (every pair of rides
+has one sleigh, in random order; the other half still take turns among the three cars), and the Christmas movie is
+always on one of the TVs, moving between them as the channels change.
+
 Owner request, 2026-12-14 (Christmas, D38): snow falls outside the windows (the living room's, the dining room's,
 the gym's) and across the backyard; the TVs get a Christmas-only movie, **A WONDERFUL TOWN** (channel 4, black and white:
 a snowy main street, a bridge, home round the tree as a bell rings, The End), one set switching straight over to it

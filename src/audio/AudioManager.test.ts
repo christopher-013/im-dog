@@ -90,6 +90,18 @@ describe('AudioManager (phones)', () => {
     expect(session.type).toBe('playback');
   });
 
+  it('after the announcer speaks, asks for the playback session again (iPhone speech leaves other audio turned down)', () => {
+    const audio = new AudioManager();
+    audio.unlock();
+    const types: string[] = [];
+    let current = session.type;
+    Object.defineProperty(session, 'type', { get: () => current, set: (v: string) => { current = v; types.push(v); }, configurable: true });
+    audio.duckForVoice(true);
+    audio.afterSpeech();
+    expect(types).toEqual(['auto', AUDIO.iosSession]);
+    expect(audio.session).toBe('playback');
+  });
+
   it("wakes audio that iOS 'interrupted' (a call, the lock screen), not only 'suspended' audio", async () => {
     const audio = new AudioManager();
     audio.unlock();

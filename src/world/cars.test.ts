@@ -1,8 +1,8 @@
 import { Box3, Mesh, Raycaster, Texture, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { CAR_IDS, CARS, CHRISTMAS_CARS, EVERYDAY_CARS } from '../config/cars';
+import { CAR_IDS, CARS, EVERYDAY_CARS } from '../config/cars';
 import { GARAGE } from './home/layout';
-import { createCar, pickCar } from './cars';
+import { createCar, pickCar, pickChristmasRide } from './cars';
 import { GarageView } from './GarageView';
 import { familyCarPlate } from './familyCarPlate';
 
@@ -74,18 +74,22 @@ describe('ride car selection', () => {
     expect(random).toHaveBeenCalledTimes(66);
     for (let i = 0; i < picks.length; i += 3) expect(new Set(picks.slice(i, i + 3)).size).toBe(3);
   });
-  it('at Christmas (D38), Santa\'s sleigh takes its turn too, evenly; afterwards it drops out of a saved round', () => {
-    let saved: string | null = null;
-    const storage = { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value; } };
+  it("at Christmas, Santa's sleigh is half the rides, evenly (one in every pair); the other half still rotate the three cars", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
     let seed = 1;
     const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const picks = Array.from({ length: 100 }, () => pickCar(storage, random, CHRISTMAS_CARS));
-    for (const id of CHRISTMAS_CARS) expect(picks.filter((pick) => pick === id)).toHaveLength(25);
-    for (let i = 0; i < picks.length; i += 4) expect(new Set(picks.slice(i, i + 4)).size).toBe(4);
-    // Christmas over with the sleigh still to come in the round: it's skipped.
-    saved = JSON.stringify(['sleigh', 'kitt']);
+    const picks = Array.from({ length: 120 }, () => pickChristmasRide(storage, random));
+    expect(picks.filter((p) => p === 'sleigh')).toHaveLength(60);
+    for (let i = 0; i < picks.length; i += 2) expect(picks.slice(i, i + 2).filter((p) => p === 'sleigh')).toHaveLength(1);
+    for (const id of EVERYDAY_CARS) expect(picks.filter((p) => p === id)).toHaveLength(20);
+    // Christmas over, with the sleigh's turn still to come: the everyday rotation carries on without it.
+    store.set(CARS.storageKey, JSON.stringify(['sleigh', 'kitt']));
     expect(pickCar(storage, random)).toBe('kitt');
     expect(pickCar(storage, random)).not.toBe('sleigh');
+    // Blocked storage: still a fair coin, never a broken ride.
+    const denied = { getItem: () => { throw new Error('Denied'); }, setItem: () => { throw new Error('Denied'); } };
+    expect(CAR_IDS).toContain(pickChristmasRide(denied, () => 0.2));
   });
   it('carries on a saved round, and starts a fresh one from unavailable, denied or corrupt storage', () => {
     let saved: string | null = JSON.stringify(['delorean', 'kitt']);

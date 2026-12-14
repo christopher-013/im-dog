@@ -148,6 +148,30 @@ export class AudioManager {
     this.updateMusic();
   }
 
+  /**
+   * A spoken line is over (the announcer's own timer, since phones don't always say). iPhone speech turns the page's
+   * other audio down and can leave it there (WebKit bug 278598): ask again for the `playback` audio session, which
+   * hands the page its full level back, and bring the music back to its level.
+   */
+  afterSpeech(): void {
+    const session = (navigator as AudioSessionNavigator).audioSession;
+    if (session) {
+      try {
+        session.type = 'auto';
+        session.type = AUDIO.iosSession;
+      } catch {
+        // Not allowed here: leave it.
+      }
+    }
+    this.voiceDucked = false;
+    this.updateMusic();
+  }
+
+  /** The audio session the page asked for (the debug panel), where the browser has the API. */
+  get session(): string {
+    return (navigator as AudioSessionNavigator).audioSession?.type ?? 'n/a';
+  }
+
   /** The music dips while the announcer speaks (see MUSIC.voiceDuck). */
   duckForVoice(speaking: boolean): void {
     if (speaking === this.voiceDucked) return;

@@ -7,18 +7,58 @@ const voice = (name: string, lang = 'en-US', isDefault = false) => ({ name, lang
 function fakeSpeech(voices: SpeechSynthesisVoice[] = []) {
   const said: SpeechSynthesisUtterance[] = [];
   let cancelled = 0;
-  const speech: SpeechLike = { speak: (u) => void said.push(u), cancel: () => void cancelled++, getVoices: () => voices };
+  // Like a browser: speaking from a speak() until its line ends or is cancelled.
+  const speech = {
+    speaking: false as boolean, pending: false,
+    speak: (u: SpeechSynthesisUtterance) => { said.push(u); speech.speaking = true; },
+    cancel: () => { cancelled++; speech.speaking = false; },
+    getVoices: () => voices,
+    resume: () => {},
+  } satisfies SpeechLike & { speaking: boolean };
   const make = (text: string) => ({ text, pitch: 1, rate: 1, volume: 1, lang: '', voice: null }) as unknown as SpeechSynthesisUtterance;
   return { speech, make, said, cancelled: () => cancelled };
 }
 
 describe('the Choose Your Dog announcer', () => {
-  it("calls out each dog's name as it's picked", () => {
-    const f = fakeSpeech([voice('Daniel', 'en-GB')]);
-    const announcer = new Announcer(f.speech, f.make);
-    announcer.say(ANNOUNCER.dogName('Moke'));
-    announcer.say(ANNOUNCER.dogName('Dougie'));
-    expect(f.said.map((u) => u.text)).toEqual(['Moke!', 'Dougie!']);
+  it("calls out each dog's name as it's picked: at once when quiet, a moment after cutting off a line (iPhone)", () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeSpeech([voice('Daniel', 'en-GB')]);
+      const announcer = new Announcer(f.speech, f.make);
+      announcer.say(ANNOUNCER.dogName('Moke'));
+      expect(f.said.map((u) => u.text)).toEqual(['Moke!']); // straight away, inside the tap
+      expect(f.cancelled()).toBe(0); // nothing to cut off
+      announcer.say(ANNOUNCER.dogName('Dougie'));
+      expect(f.cancelled()).toBe(1);
+      expect(f.said.map((u) => u.text)).toEqual(['Moke!']); // not straight after the cancel…
+      vi.advanceTimersByTime(ANNOUNCER.afterCancel * 1000 + 5);
+      expect(f.said.map((u) => u.text)).toEqual(['Moke!', 'Dougie!']); // …a moment later
+      // Picked again before that moment: only the latest is said.
+      announcer.say(ANNOUNCER.dogName('Nori'));
+      announcer.say(ANNOUNCER.dogName('Moke'));
+      vi.advanceTimersByTime(ANNOUNCER.afterCancel * 1000 + 5);
+      expect(f.said.map((u) => u.text)).toEqual(['Moke!', 'Dougie!', 'Moke!']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('after each line, says it is surely over (so the game can bring the audio back up), even if the browser never does', () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeSpeech();
+      const announcer = new Announcer(f.speech, f.make);
+      let over = 0;
+      announcer.onLineOver = () => over++;
+      announcer.say('Choose your dog!');
+      vi.advanceTimersByTime(ANNOUNCER.longestLine * 1000 - 100);
+      expect(over).toBe(0);
+      vi.advanceTimersByTime(200);
+      expect(over).toBe(1);
+      expect(announcer.status).toMatch(/queued "Choose your dog!"/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says when it starts and stops talking (the music dips under it), ignoring lines it cut off', () => {
@@ -33,6 +73,7 @@ describe('the Choose Your Dog announcer', () => {
       first.onstart?.({} as SpeechSynthesisEvent);
       expect(heard).toEqual([true]);
       announcer.say('Moke!'); // cuts the first line off...
+      vi.advanceTimersByTime(ANNOUNCER.afterCancel * 1000 + 5);
       const second = f.said[1]!;
       first.onend?.({} as SpeechSynthesisEvent); // ...whose late "ended" mustn't bring the music back up
       second.onstart?.({} as SpeechSynthesisEvent);
@@ -42,6 +83,7 @@ describe('the Choose Your Dog announcer', () => {
 
       // A browser that never says a line ended: the music comes back up anyway.
       announcer.say('Begin!');
+      vi.advanceTimersByTime(ANNOUNCER.afterCancel * 1000 + 5);
       f.said[2]!.onstart?.({} as SpeechSynthesisEvent);
       expect(heard).toEqual([true, false, true]);
       vi.advanceTimersByTime(ANNOUNCER.longestLine * 1000 + 10);
@@ -49,6 +91,7 @@ describe('the Choose Your Dog announcer', () => {
 
       // Stopping (BACK) while it talks: the music comes back up.
       announcer.say('Dougie!');
+      vi.advanceTimersByTime(ANNOUNCER.afterCancel * 1000 + 5);
       f.said[3]!.onstart?.({} as SpeechSynthesisEvent);
       announcer.stop();
       expect(heard).toEqual([true, false, true, false, true, false]);
@@ -58,18 +101,21 @@ describe('the Choose Your Dog announcer', () => {
   });
 
   it('says its lines low and slow (deep, theatrical), cutting off anything it was still saying', () => {
+    vi.useFakeTimers();
     const f = fakeSpeech([voice('Samantha'), voice('Daniel', 'en-GB')]);
     const announcer = new Announcer(f.speech, f.make);
     expect(announcer.available).toBe(true);
     expect(announcer.say(ANNOUNCER.choose)).toBe(true);
     expect(announcer.say(ANNOUNCER.begin)).toBe(true);
+    vi.advanceTimersByTime(ANNOUNCER.afterCancel * 1000 + 5);
+    vi.useRealTimers();
     expect(f.said.map((u) => u.text)).toEqual(['Choose your dog!', 'Begin!']);
     for (const u of f.said) {
       expect(u.pitch).toBeLessThan(0.6);
       expect(u.rate).toBeLessThan(1);
       expect(u.voice?.name).toBe('Daniel');
     }
-    expect(f.cancelled()).toBe(2);
+    expect(f.cancelled()).toBe(1); // only the line it cut off
   });
 
   it("prefers a low English voice, never mistaking 'Female' for 'male', else the default English one", () => {
@@ -77,6 +123,10 @@ describe('the Choose Your Dog announcer', () => {
     expect(pickAnnouncerVoice([voice('Google UK English Female'), voice('Zira', 'en-US', true)])?.name).toBe('Zira');
     expect(pickAnnouncerVoice([voice('Thomas', 'fr-FR'), voice('Anna', 'de-DE')])).toBeNull();
     expect(pickAnnouncerVoice([])).toBeNull();
+    // A voice that isn't on the device (it would need downloading) only if there's nothing else.
+    const remote = { ...voice('Daniel', 'en-GB'), localService: false } as SpeechSynthesisVoice;
+    expect(pickAnnouncerVoice([remote, voice('Samantha')])?.name).toBe('Samantha');
+    expect(pickAnnouncerVoice([remote])?.name).toBe('Daniel');
   });
 
   it("can't speak (no speech, or it throws): says so, and never breaks the game", () => {

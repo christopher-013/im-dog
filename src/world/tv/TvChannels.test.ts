@@ -269,23 +269,22 @@ describe('the Christmas movie (D38)', () => {
     }
   });
 
-  it('is on the air only at Christmas: one TV goes straight to it, it joins the channel-hopping, and goes when it ends', () => {
+  it('is on the air only at Christmas, and then always on one TV: it goes straight to one, moves between them, and goes when it ends', () => {
     const quiet = { ...TV, special: { firstAfter: [1e9, 1e9], every: [1e9, 1e9] } } as unknown as typeof TV;
     const tv = new TvChannels(screens(), mulberry32(7), tvShows(), quiet);
     const movie = christmasShows()[0]!.name;
     for (let t = 0; t < 300; t += 1 / 30) { tv.update(1 / 30); expect(tv.onAir.map((s) => s.name)).not.toContain(movie); }
     tv.setChristmas(true);
     expect(tv.onAir.map((s) => s.name)).toContain(movie);
-    let offAndOn = 0, last = true;
-    for (let t = 0; t < 900; t += 1 / 30) {
+    const tvsShowingIt = new Set<number>();
+    for (let t = 0; t < 1800; t += 1 / 30) {
       tv.update(1 / 30);
       const names = tv.onAir.map((s) => s.name);
       expect(new Set(names).size).toBe(3);
-      const on = names.includes(movie);
-      if (on !== last) offAndOn++;
-      last = on;
+      expect(names).toContain(movie); // never off the air at Christmas
+      tvsShowingIt.add(names.indexOf(movie));
     }
-    expect(offAndOn).toBeGreaterThan(0); // it's channel-hopped like the others
+    expect(tvsShowingIt.size).toBeGreaterThan(1); // it's channel-hopped from TV to TV like the others
     tv.setChristmas(false);
     expect(tv.onAir.map((s) => s.name)).not.toContain(movie);
     for (let t = 0; t < 300; t += 1 / 30) { tv.update(1 / 30); expect(tv.onAir.map((s) => s.name)).not.toContain(movie); }

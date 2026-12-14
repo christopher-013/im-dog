@@ -5,6 +5,11 @@ export interface SpeechLike {
   speak(utterance: SpeechSynthesisUtterance): void;
   cancel(): void;
   getVoices(): SpeechSynthesisVoice[];
+  /** Saying something, or something queued (where the browser reports it). */
+  readonly speaking?: boolean;
+  readonly pending?: boolean;
+  /** Un-stick a paused queue (some browsers park it after a cancel). */
+  resume?(): void;
 }
 
 type UtteranceFactory = (text: string) => SpeechSynthesisUtterance;
@@ -19,6 +24,15 @@ type UtteranceFactory = (text: string) => SpeechSynthesisUtterance;
 export class Announcer {
   /** Told when it starts and stops talking, so the music can dip under the voice. */
   onSpeaking: ((speaking: boolean) => void) | null = null;
+  /**
+   * Told when a line is surely over (`ANNOUNCER.longestLine` after it was asked for), whether or not the browser said
+   * so: phones' speech can leave the page's other audio turned down (see AudioManager.afterSpeech).
+   */
+  onLineOver: (() => void) | null = null;
+  /** What happened to the last line (the debug panel): queued, speaking, done, or the browser's error. */
+  status = 'quiet';
+  private overTimer: ReturnType<typeof setTimeout> | null = null;
+  private laterTimer: ReturnType<typeof setTimeout> | null = null;
   private voice: SpeechSynthesisVoice | null = null;
   /** The line being said (events from lines it cut off are ignored). */
   private current: SpeechSynthesisUtterance | null = null;
@@ -35,12 +49,19 @@ export class Announcer {
     return this.speech !== null && this.utterance !== null;
   }
 
-  /** Says `text` (cutting off anything it was still saying). Returns false when it can't speak. */
+  /**
+   * Says `text` (cutting off anything it was still saying). Returns false when it can't speak. Only cancels when
+   * something's actually being said, and then speaks a moment later (`ANNOUNCER.afterCancel`): iPhone Safari drops a
+   * line spoken straight after a cancel. Otherwise it speaks at once (inside the tap, as phones want).
+   */
   say(text: string): boolean {
     const speech = this.speech;
     if (!speech || !this.utterance) return false;
     try {
-      speech.cancel();
+      if (this.laterTimer) clearTimeout(this.laterTimer);
+      this.laterTimer = null;
+      const busy = Boolean(speech.speaking || speech.pending);
+      if (busy) speech.cancel();
       const line = this.utterance(text);
       line.pitch = ANNOUNCER.pitch;
       line.rate = ANNOUNCER.rate;
@@ -54,15 +75,34 @@ export class Announcer {
       }
       this.current = line;
       line.onstart = () => {
-        if (this.current === line) this.setSpeaking(true);
+        if (this.current !== line) return;
+        this.status = `speaking "${text}"`;
+        this.setSpeaking(true);
       };
       line.onend = () => {
-        if (this.current === line) this.setSpeaking(false);
+        if (this.current !== line) return;
+        this.status = `done "${text}"`;
+        this.setSpeaking(false);
       };
-      line.onerror = () => {
-        if (this.current === line) this.setSpeaking(false);
+      line.onerror = (e) => {
+        if (this.current !== line) return;
+        this.status = `error "${text}": ${(e as SpeechSynthesisErrorEvent | undefined)?.error ?? 'unknown'}`;
+        this.setSpeaking(false);
       };
-      speech.speak(line);
+      const go = () => {
+        this.laterTimer = null;
+        if (this.current !== line) return;
+        speech.speak(line);
+        speech.resume?.();
+      };
+      this.status = `queued "${text}"`;
+      if (busy) this.laterTimer = setTimeout(go, ANNOUNCER.afterCancel * 1000);
+      else go();
+      if (this.overTimer) clearTimeout(this.overTimer);
+      this.overTimer = setTimeout(() => {
+        this.overTimer = null;
+        this.onLineOver?.();
+      }, ANNOUNCER.longestLine * 1000);
       return true;
     } catch {
       return false;
@@ -71,6 +111,8 @@ export class Announcer {
 
   stop(): void {
     this.current = null;
+    if (this.laterTimer) clearTimeout(this.laterTimer);
+    this.laterTimer = null;
     this.setSpeaking(false);
     try {
       this.speech?.cancel();
@@ -98,7 +140,11 @@ export class Announcer {
 }
 
 export function pickAnnouncerVoice(voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-  const english = voices.filter((v) => v.lang?.toLowerCase().startsWith('en'));
+  // Voices on the device itself first: phones list voices that still need downloading (or the network), which can
+  // say nothing at all.
+  const all = voices.filter((v) => v.lang?.toLowerCase().startsWith('en'));
+  const local = all.filter((v) => v.localService !== false);
+  const english = local.length > 0 ? local : all;
   for (const hint of ANNOUNCER.preferredVoices) {
     const found = english.find((v) => v.name.toLowerCase().includes(hint));
     if (found) return found;
